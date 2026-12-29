@@ -42,5 +42,8 @@ def analyze_request(request: AnalyzeRequest):
         "missing": missing,
         "vague_terms": detect_vague_terms(description),
         "deliverables": generate_deliverables(description),
-        "clarification_questions": generate_clarification_questions(missing)
+        "clarification_questions": generate_clarification_questions(
+            missing,
+            detect_vague_terms(description)
+        )
     }

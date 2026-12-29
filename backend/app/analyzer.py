@@ -12,7 +12,13 @@ VAGUE_TERMS = {
     "easy to use": "The expected usability and navigation requirements are unclear.",
     "high quality": "The quality standards and acceptance criteria are not specified.",
     "fast": "The expected performance or response time is not defined.",
-    "secure": "Specific security requirements and standards are not mentioned."
+    "secure": "Specific security requirements and standards are not mentioned.",
+    "many users": "The expected number of users or concurrent users is not specified.",
+    "some features": "The specific features required have not been identified.",
+    "etc": "The complete list of requirements is not specified.",
+    "good design": "The expected design style and visual standards are unclear.",
+    "responsive": "The supported screen sizes and devices are not specified.",
+    "scalable": "The expected growth and scalability requirements are not defined."
 }
 
 
@@ -81,9 +87,15 @@ def detect_missing_information(description: str):
             "by monday", "by friday", "by next week"
         ],
         "Target audience": [
-            "target audience", "customers", "users",
-            "students", "children", "business owners"
-        ],
+            "target audience",
+            "target customers",
+            "for students",
+            "for children",
+            "for business owners",
+            "for developers",
+            "for teachers",
+            "for patients"
+    ],
         "Required features": [
             "features", "functionality", "menu page",
             "contact page", "login", "payment"
@@ -101,7 +113,7 @@ def detect_missing_information(description: str):
 
     return missing
 
-def generate_clarification_questions(missing: list):
+def generate_clarification_questions(missing: list, vague_terms: list):
     question_mapping = {
         "Project budget": "What is your expected project budget?",
         "Project deadline": "When should the project be completed?",
@@ -109,11 +121,36 @@ def generate_clarification_questions(missing: list):
         "Required features": "Which specific features are essential for this project?"
     }
 
+    vague_question_mapping = {
+        "modern": "What design style or visual theme do you prefer?",
+        "quickly": "What is your expected project completion date?",
+        "simple": "Which essential features and functions should be included?",
+        "user-friendly": "What usability and navigation experience do you expect?",
+        "attractive": "Can you describe the visual appearance you prefer?",
+        "professional": "Are there any specific design standards or references to follow?",
+        "easy to use": "What navigation and usability requirements should be followed?",
+        "high quality": "What quality standards or acceptance criteria should be met?",
+        "fast": "What response time or performance level do you expect?",
+        "secure": "What security requirements should the system follow?",
+        "many users": "How many concurrent users should the website support?",
+        "some features": "Which specific features do you want included?",
+        "etc": "Can you provide the complete list of required items?",
+        "good design": "What design style and visual standards do you prefer?",
+        "responsive": "Which devices and screen sizes must be supported?",
+        "scalable": "What level of future growth should the system support?"
+    }
+
     questions = []
 
     for item in missing:
         if item in question_mapping:
             questions.append(question_mapping[item])
+
+    for item in vague_terms:
+        term = item["term"]
+
+        if term in vague_question_mapping:
+            questions.append(vague_question_mapping[term])
 
     return questions
 
