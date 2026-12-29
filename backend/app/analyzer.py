@@ -1,0 +1,69 @@
+
+import re
+
+
+VAGUE_TERMS = {
+    "modern": "The design style or specific visual requirements are not defined.",
+    "quickly": "The expected completion date or timeline is not specified.",
+    "simple": "The expected level of functionality is not clearly explained.",
+    "user-friendly": "Usability expectations and user experience requirements are not defined.",
+    "attractive": "The expected visual appearance is subjective and needs clarification.",
+    "professional": "The required design standards or professional expectations are not specified.",
+    "easy to use": "The expected usability and navigation requirements are unclear.",
+    "high quality": "The quality standards and acceptance criteria are not specified.",
+    "fast": "The expected performance or response time is not defined.",
+    "secure": "Specific security requirements and standards are not mentioned."
+}
+
+
+def detect_vague_terms(description: str):
+    detected_terms = []
+
+    for term, explanation in VAGUE_TERMS.items():
+        pattern = r"\b" + re.escape(term) + r"\b"
+
+        if re.search(pattern, description, re.IGNORECASE):
+            detected_terms.append({
+                "term": term,
+                "explanation": explanation
+            })
+
+    return detected_terms
+
+
+def extract_requirements(description: str):
+    sentences = re.split(r'(?<=[.!?])\s+', description.strip())
+
+    confirmed = []
+    unclear = []
+
+    for sentence in sentences:
+        sentence = sentence.strip()
+
+        if not sentence:
+            continue
+
+        vague_found = []
+
+        for term in VAGUE_TERMS:
+            pattern = r"\b" + re.escape(term) + r"\b"
+
+            if re.search(pattern, sentence, re.IGNORECASE):
+                vague_found.append(term)
+
+        if vague_found:
+            unclear.append({
+                "text": (
+                    f"The meaning of {', '.join(vague_found)} "
+                    "needs clarification."
+                ),
+                "quote": sentence
+            })
+
+        else:
+            confirmed.append({
+                "text": sentence,
+                "quote": sentence
+            })
+
+    return confirmed, unclear
