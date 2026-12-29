@@ -103,51 +103,134 @@ def extract_requirements(description: str):
     return confirmed, unclear
 
 
+
 def detect_missing_information(description: str):
     description_lower = description.lower()
 
     required_information = {
         "Project budget": [
-            "budget", "cost", "price", "₹", "rs."
+            r"\bbudget\b",
+            r"\bcost\b",
+            r"\bprice\b",
+            r"\b₹\s*[\d,]+",
+            r"\brs\.?\s*[\d,]+",
+            r"\binr\s*[\d,]+",
+            r"\$\s*[\d,]+",
+            r"\b\d[\d,]*\s*(?:rupees|inr)\b"
         ],
+
         "Project deadline": [
-            "deadline", "delivery date", "due date",
-            "by monday", "by friday", "by next week"
+            r"\bdeadline\b",
+            r"\bdue date\b",
+            r"\bdelivery date\b",
+            r"\bdeliver by\b",
+            r"\bcomplete by\b",
+            r"\bby next week\b",
+            r"\bby monday\b",
+            r"\bby friday\b",
+            r"\bwithin \d+ days?\b",
+            r"\bwithin \d+ weeks?\b",
+            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+            r"\b\d{1,2}\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|september|oct|october|nov|november|dec|december)\b"
         ],
+
         "Target audience": [
-            "target audience",
-            "target customers",
-            "for students",
-            "for children",
-            "for business owners",
-            "for developers",
-            "for teachers",
-            "for patients"
-    ],
+             r"\btarget audience\b",
+             r"\btarget customers\b",
+             r"\bintended for\b",
+             r"\bdesigned for\b",
+             r"\bused by\b",
+             r"\bfor students\b",
+             r"\bfor children\b",
+             r"\bfor businesses\b",
+             r"\bfor business owners\b",
+             r"\bfor developers\b",
+             r"\bfor teachers\b",
+             r"\bfor patients\b",
+             r"\bfor customers\b",
+             r"\bfor professionals\b",
+             r"\bfor college students\b",
+             r"\bfor university students\b",
+             r"\bfor school students\b",
+             r"\bfor school children\b",
+             r"\bfor young adults\b"
+        ],
+
+
         "Required features": [
-            "features", "functionality", "menu page",
-            "contact page", "login", "payment"
+            r"\bfeatures?\b",
+            r"\bfunctionality\b",
+            r"\bpages?\b",
+            r"\blogin\b",
+            r"\bregistration\b",
+            r"\bpayment\b",
+            r"\bcheckout\b",
+            r"\bsearch\b",
+            r"\bdashboard\b",
+            r"\bbooking\b",
+            r"\btracking\b",
+            r"\bnotifications?\b",
+            r"\bmenu\b",
+            r"\bcontact\b"
+        ],
+
+        "Design preferences": [
+            r"\bdesign\b",
+            r"\bstyle\b",
+            r"\btheme\b",
+            r"\bcolour\b",
+            r"\bcolor\b",
+            r"\blayout\b",
+            r"\bvisual\b",
+            r"\bdesign reference\b"
+        ],
+
+        "Technology requirements": [
+            r"\btechnology\b",
+            r"\btech stack\b",
+            r"\bframework\b",
+            r"\bprogramming language\b",
+            r"\bdatabase\b",
+            r"\bpython\b",
+            r"\bjavascript\b",
+            r"\breact\b",
+            r"\bangular\b",
+            r"\bvue\b",
+            r"\bnode\.?js\b",
+            r"\bfastapi\b",
+            r"\bdjango\b",
+            r"\bflutter\b",
+            r"\breact native\b",
+            r"\bmysql\b",
+            r"\bpostgresql\b",
+            r"\bmongodb\b"
         ]
     }
 
     missing = []
 
-    for field, keywords in required_information.items():
-        if not any(
-            keyword in description_lower
-            for keyword in keywords
-        ):
+    for field, patterns in required_information.items():
+        found = any(
+            re.search(pattern, description_lower)
+            for pattern in patterns
+        )
+
+        if not found:
             missing.append(field)
 
     return missing
 
+
 def generate_clarification_questions(missing: list, vague_terms: list):
     question_mapping = {
-        "Project budget": "What is your expected project budget?",
-        "Project deadline": "When should the project be completed?",
-        "Target audience": "Who is the intended target audience for this project?",
-        "Required features": "Which specific features are essential for this project?"
+    "Project budget": "What is your expected project budget?",
+    "Project deadline": "When should the project be completed?",
+    "Target audience": "Who is the intended target audience for this project?",
+    "Required features": "Which specific features are essential for this project?",
+    "Design preferences": "Do you have any preferred design style, colours, or visual references?",
+    "Technology requirements": "Do you have any preferred programming languages, frameworks, or databases?"
     }
+
 
     vague_question_mapping = {
         "modern": "What design style or visual theme do you prefer?",
