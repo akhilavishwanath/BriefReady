@@ -1,7 +1,11 @@
 
 from fastapi import FastAPI
 from app.schemas import AnalyzeRequest, AnalyzeResponse
-from app.analyzer import detect_vague_terms, extract_requirements
+from app.analyzer import (
+    detect_vague_terms,
+    extract_requirements,
+    detect_missing_information
+)
 
 app = FastAPI(
     title="BriefReady API",
@@ -32,12 +36,7 @@ def analyze_request(request: AnalyzeRequest):
     return {
         "confirmed": confirmed,
         "unclear": unclear,
-        "missing": [
-            "Project budget",
-            "Project deadline",
-            "Target audience",
-            "Required features"
-        ],
+       "missing": detect_missing_information(description),
         "vague_terms": detect_vague_terms(description),
         "deliverables": [
             "Prepare project requirements document",

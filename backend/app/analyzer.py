@@ -67,3 +67,36 @@ def extract_requirements(description: str):
             })
 
     return confirmed, unclear
+
+
+def detect_missing_information(description: str):
+    description_lower = description.lower()
+
+    required_information = {
+        "Project budget": [
+            "budget", "cost", "price", "₹", "rs."
+        ],
+        "Project deadline": [
+            "deadline", "delivery date", "due date",
+            "by monday", "by friday", "by next week"
+        ],
+        "Target audience": [
+            "target audience", "customers", "users",
+            "students", "children", "business owners"
+        ],
+        "Required features": [
+            "features", "functionality", "menu page",
+            "contact page", "login", "payment"
+        ]
+    }
+
+    missing = []
+
+    for field, keywords in required_information.items():
+        if not any(
+            keyword in description_lower
+            for keyword in keywords
+        ):
+            missing.append(field)
+
+    return missing
