@@ -265,6 +265,7 @@ def generate_clarification_questions(missing: list, vague_terms: list):
 
     return questions
 
+
 def generate_deliverables(description: str):
     description_lower = description.lower()
 
@@ -273,6 +274,7 @@ def generate_deliverables(description: str):
         "Confirm project scope"
     ]
 
+    # Project type detection
     if any(word in description_lower for word in [
         "restaurant", "food", "menu"
     ]):
@@ -294,12 +296,46 @@ def generate_deliverables(description: str):
             "Define portfolio sections and content requirements"
         )
 
+    elif any(word in description_lower for word in [
+        "mobile app", "mobile application"
+    ]):
+        deliverables.append(
+            "Define mobile application screens and navigation"
+        )
+
     else:
         deliverables.append(
             "Identify and document project-specific deliverables"
         )
 
+    # Feature-based deliverable detection
+    feature_mapping = {
+        "login": "Specify user login and authentication workflow",
+        "registration": "Define user registration and account creation workflow",
+        "payment": "Define payment processing and checkout workflow",
+        "product": "Document product listing and catalogue requirements",
+        "booking": "Define booking and reservation workflow",
+        "tracking": "Specify tracking functionality and status updates",
+        "dashboard": "Define dashboard layout and information requirements",
+        "search": "Specify search functionality and filtering requirements",
+        "notification": "Define notification and alert functionality",
+        "contact": "Specify contact page and communication requirements",
+        "menu": "Document menu structure and item details",
+        "review": "Define customer review and feedback functionality"
+    }
+
+    for keyword, deliverable in feature_mapping.items():
+        if keyword in description_lower:
+            if deliverable not in deliverables:
+                deliverables.append(deliverable)
+
+    # Add general completion requirements
+    deliverables.append(
+        "Define project testing and acceptance criteria"
+    )
+
     return deliverables
+
 
 def verify_quotes(description: str, requirements: list):
     verified_requirements = []
