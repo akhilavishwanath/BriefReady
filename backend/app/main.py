@@ -6,7 +6,8 @@ from app.analyzer import (
     extract_requirements,
     detect_missing_information,
     generate_clarification_questions,
-    generate_deliverables
+    generate_deliverables,
+    verify_quotes
 )
 
 app = FastAPI(
@@ -34,6 +35,8 @@ def analyze_request(request: AnalyzeRequest):
 
     description = request.project_description
     confirmed, unclear = extract_requirements(description)
+    confirmed = verify_quotes(description, confirmed)
+    unclear = verify_quotes(description, unclear)
     missing = detect_missing_information(description)
 
     return {

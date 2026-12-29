@@ -189,3 +189,14 @@ def generate_deliverables(description: str):
         )
 
     return deliverables
+
+def verify_quotes(description: str, requirements: list):
+    verified_requirements = []
+
+    for requirement in requirements:
+        quote = requirement.get("quote", "")
+
+        if quote and quote in description:
+            verified_requirements.append(requirement)
+
+    return verified_requirements
