@@ -43,6 +43,13 @@ def extract_requirements(description: str):
     confirmed = []
     unclear = []
 
+    # Recognize common project types and explicitly named pages.
+    requirement_pattern = (
+    r"\b(?:web\s+app|mobile\s+app|website|application|system|platform)\b"
+    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+website\b"
+    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+page\b"
+    )
+
     for sentence in sentences:
         sentence = sentence.strip()
 
@@ -58,13 +65,34 @@ def extract_requirements(description: str):
                 vague_found.append(term)
 
         if vague_found:
-            unclear.append({
-                "text": (
-                    f"The meaning of {', '.join(vague_found)} "
-                    "needs clarification."
-                ),
-                "quote": sentence
-            })
+            # Keep each vague term's original wording as evidence.
+            for term in vague_found:
+                match = re.search(
+                    r"\b" + re.escape(term) + r"\b",
+                    sentence,
+                    re.IGNORECASE
+                )
+
+                if match:
+                    unclear.append({
+                        "text": f"The meaning of '{term}' needs clarification.",
+                        "quote": match.group(0)
+                    })
+
+            # Extract concrete requirements separately.
+            matches = re.finditer(
+                requirement_pattern,
+                sentence,
+                re.IGNORECASE
+            )
+
+            for match in matches:
+                requirement = match.group(0).strip()
+
+                confirmed.append({
+                    "text": requirement,
+                    "quote": requirement
+                })
 
         else:
             confirmed.append({
