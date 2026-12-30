@@ -43,6 +43,13 @@ def extract_requirements(description: str):
     confirmed = []
     unclear = []
 
+    # Recognize common project types and explicitly named pages.
+    requirement_pattern = (
+    r"\b(?:web\s+app|mobile\s+app|website|application|system|platform)\b"
+    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+website\b"
+    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+page\b"
+    )
+
     for sentence in sentences:
         sentence = sentence.strip()
 
@@ -58,13 +65,34 @@ def extract_requirements(description: str):
                 vague_found.append(term)
 
         if vague_found:
-            unclear.append({
-                "text": (
-                    f"The meaning of {', '.join(vague_found)} "
-                    "needs clarification."
-                ),
-                "quote": sentence
-            })
+            # Keep each vague term's original wording as evidence.
+            for term in vague_found:
+                match = re.search(
+                    r"\b" + re.escape(term) + r"\b",
+                    sentence,
+                    re.IGNORECASE
+                )
+
+                if match:
+                    unclear.append({
+                        "text": f"The meaning of '{term}' needs clarification.",
+                        "quote": match.group(0)
+                    })
+
+            # Extract concrete requirements separately.
+            matches = re.finditer(
+                requirement_pattern,
+                sentence,
+                re.IGNORECASE
+            )
+
+            for match in matches:
+                requirement = match.group(0).strip()
+
+                confirmed.append({
+                    "text": requirement,
+                    "quote": requirement
+                })
 
         else:
             confirmed.append({
@@ -75,51 +103,134 @@ def extract_requirements(description: str):
     return confirmed, unclear
 
 
+
 def detect_missing_information(description: str):
     description_lower = description.lower()
 
     required_information = {
         "Project budget": [
-            "budget", "cost", "price", "₹", "rs."
+            r"\bbudget\b",
+            r"\bcost\b",
+            r"\bprice\b",
+            r"\b₹\s*[\d,]+",
+            r"\brs\.?\s*[\d,]+",
+            r"\binr\s*[\d,]+",
+            r"\$\s*[\d,]+",
+            r"\b\d[\d,]*\s*(?:rupees|inr)\b"
         ],
+
         "Project deadline": [
-            "deadline", "delivery date", "due date",
-            "by monday", "by friday", "by next week"
+            r"\bdeadline\b",
+            r"\bdue date\b",
+            r"\bdelivery date\b",
+            r"\bdeliver by\b",
+            r"\bcomplete by\b",
+            r"\bby next week\b",
+            r"\bby monday\b",
+            r"\bby friday\b",
+            r"\bwithin \d+ days?\b",
+            r"\bwithin \d+ weeks?\b",
+            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+            r"\b\d{1,2}\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|september|oct|october|nov|november|dec|december)\b"
         ],
+
         "Target audience": [
-            "target audience",
-            "target customers",
-            "for students",
-            "for children",
-            "for business owners",
-            "for developers",
-            "for teachers",
-            "for patients"
-    ],
+             r"\btarget audience\b",
+             r"\btarget customers\b",
+             r"\bintended for\b",
+             r"\bdesigned for\b",
+             r"\bused by\b",
+             r"\bfor students\b",
+             r"\bfor children\b",
+             r"\bfor businesses\b",
+             r"\bfor business owners\b",
+             r"\bfor developers\b",
+             r"\bfor teachers\b",
+             r"\bfor patients\b",
+             r"\bfor customers\b",
+             r"\bfor professionals\b",
+             r"\bfor college students\b",
+             r"\bfor university students\b",
+             r"\bfor school students\b",
+             r"\bfor school children\b",
+             r"\bfor young adults\b"
+        ],
+
+
         "Required features": [
-            "features", "functionality", "menu page",
-            "contact page", "login", "payment"
+            r"\bfeatures?\b",
+            r"\bfunctionality\b",
+            r"\bpages?\b",
+            r"\blogin\b",
+            r"\bregistration\b",
+            r"\bpayment\b",
+            r"\bcheckout\b",
+            r"\bsearch\b",
+            r"\bdashboard\b",
+            r"\bbooking\b",
+            r"\btracking\b",
+            r"\bnotifications?\b",
+            r"\bmenu\b",
+            r"\bcontact\b"
+        ],
+
+        "Design preferences": [
+            r"\bdesign\b",
+            r"\bstyle\b",
+            r"\btheme\b",
+            r"\bcolour\b",
+            r"\bcolor\b",
+            r"\blayout\b",
+            r"\bvisual\b",
+            r"\bdesign reference\b"
+        ],
+
+        "Technology requirements": [
+            r"\btechnology\b",
+            r"\btech stack\b",
+            r"\bframework\b",
+            r"\bprogramming language\b",
+            r"\bdatabase\b",
+            r"\bpython\b",
+            r"\bjavascript\b",
+            r"\breact\b",
+            r"\bangular\b",
+            r"\bvue\b",
+            r"\bnode\.?js\b",
+            r"\bfastapi\b",
+            r"\bdjango\b",
+            r"\bflutter\b",
+            r"\breact native\b",
+            r"\bmysql\b",
+            r"\bpostgresql\b",
+            r"\bmongodb\b"
         ]
     }
 
     missing = []
 
-    for field, keywords in required_information.items():
-        if not any(
-            keyword in description_lower
-            for keyword in keywords
-        ):
+    for field, patterns in required_information.items():
+        found = any(
+            re.search(pattern, description_lower)
+            for pattern in patterns
+        )
+
+        if not found:
             missing.append(field)
 
     return missing
 
+
 def generate_clarification_questions(missing: list, vague_terms: list):
     question_mapping = {
-        "Project budget": "What is your expected project budget?",
-        "Project deadline": "When should the project be completed?",
-        "Target audience": "Who is the intended target audience for this project?",
-        "Required features": "Which specific features are essential for this project?"
+    "Project budget": "What is your expected project budget?",
+    "Project deadline": "When should the project be completed?",
+    "Target audience": "Who is the intended target audience for this project?",
+    "Required features": "Which specific features are essential for this project?",
+    "Design preferences": "Do you have any preferred design style, colours, or visual references?",
+    "Technology requirements": "Do you have any preferred programming languages, frameworks, or databases?"
     }
+
 
     vague_question_mapping = {
         "modern": "What design style or visual theme do you prefer?",
@@ -154,6 +265,7 @@ def generate_clarification_questions(missing: list, vague_terms: list):
 
     return questions
 
+
 def generate_deliverables(description: str):
     description_lower = description.lower()
 
@@ -162,6 +274,7 @@ def generate_deliverables(description: str):
         "Confirm project scope"
     ]
 
+    # Project type detection
     if any(word in description_lower for word in [
         "restaurant", "food", "menu"
     ]):
@@ -183,12 +296,46 @@ def generate_deliverables(description: str):
             "Define portfolio sections and content requirements"
         )
 
+    elif any(word in description_lower for word in [
+        "mobile app", "mobile application"
+    ]):
+        deliverables.append(
+            "Define mobile application screens and navigation"
+        )
+
     else:
         deliverables.append(
             "Identify and document project-specific deliverables"
         )
 
+    # Feature-based deliverable detection
+    feature_mapping = {
+        "login": "Specify user login and authentication workflow",
+        "registration": "Define user registration and account creation workflow",
+        "payment": "Define payment processing and checkout workflow",
+        "product": "Document product listing and catalogue requirements",
+        "booking": "Define booking and reservation workflow",
+        "tracking": "Specify tracking functionality and status updates",
+        "dashboard": "Define dashboard layout and information requirements",
+        "search": "Specify search functionality and filtering requirements",
+        "notification": "Define notification and alert functionality",
+        "contact": "Specify contact page and communication requirements",
+        "menu": "Document menu structure and item details",
+        "review": "Define customer review and feedback functionality"
+    }
+
+    for keyword, deliverable in feature_mapping.items():
+        if keyword in description_lower:
+            if deliverable not in deliverables:
+                deliverables.append(deliverable)
+
+    # Add general completion requirements
+    deliverables.append(
+        "Define project testing and acceptance criteria"
+    )
+
     return deliverables
+
 
 def verify_quotes(description: str, requirements: list):
     verified_requirements = []
