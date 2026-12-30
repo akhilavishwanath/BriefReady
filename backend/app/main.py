@@ -1,6 +1,10 @@
+
 import re
 import logging
+
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.schemas import AnalyzeRequest, AnalyzeResponse
 from app.ai_service import analyze_with_ai
 from app.analyzer import (
@@ -8,14 +12,26 @@ from app.analyzer import (
     detect_missing_information,
     generate_clarification_questions,
     generate_deliverables,
-    verify_quotes
+    verify_quotes,
 )
 
 
 app = FastAPI(
     title="BriefReady API",
     description="AI-powered Project Clarification Assistant",
-    version="1.0.0"
+    version="1.0.0",
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -23,7 +39,7 @@ app = FastAPI(
 def home():
     return {
         "message": "Welcome to BriefReady API",
-        "status": "running"
+        "status": "running",
     }
 
 
@@ -31,61 +47,174 @@ def home():
 def health_check():
     return {"status": "healthy"}
 
-def clean_clarification_questions(questions):
+
+
+
+def clean_clarification_questions(questions, description=""):
     cleaned = []
     seen_categories = set()
+    seen_questions = set()
+
+    description_lower = description.lower()
+
+    # Detect information already supplied or mentioned vaguely.
+    supplied_categories = {
+        "budget": bool(re.search(
+            r"\b(budget|₹\s*\d+|rs\.?\s*\d+|inr\s*\d+)\b",
+            description_lower,
+        )),
+
+        "deadline": bool(re.search(
+            r"\b(deadline|timeline|timeframe|"
+            r"within\s+\d+|by\s+\d{1,2}[/-]\d{1,2}|"
+            r"complete by|finish by|due date|"
+            r"as soon as possible|urgent|"
+            r"immediately|quickly)\b",
+            description_lower,
+        )),
+
+        "design": bool(re.search(
+            r"\b(colour scheme|color scheme|brand guidelines|"
+            r"design reference|specific design|design style|"
+            r"attractive|modern|beautiful)\b",
+            description_lower,
+        )),
+
+        "technology": bool(re.search(
+            r"\b(react|angular|vue|django|fastapi|flask|"
+            r"node\.js|python|java|mysql|mongodb|postgresql|"
+            r"technology stack|tech stack)\b",
+            description_lower,
+        )),
+
+        "audience": bool(re.search(
+            r"\b(for|targeting|targeted at)\s+"
+            r"(college students|students|customers|employees|"
+            r"patients|teachers|children|businesses)\b",
+            description_lower,
+        )),
+
+        "features": bool(re.search(
+            r"\b(features?|functionalities|"
+            r"important features|core features)\b",
+            description_lower,
+        )),
+
+        "performance": bool(re.search(
+            r"\b(fast|quick|high performance|"
+            r"response time|loading speed)\b",
+            description_lower,
+        )),
+
+        "usability": bool(re.search(
+            r"\b(easy to use|user friendly|user-friendly|"
+            r"simple to use|intuitive)\b",
+            description_lower,
+        )),
+    }
 
     question_categories = {
         "budget": [
             "budget", "cost", "price", "spend"
         ],
+
         "deadline": [
-            "deadline", "completion date", "timeframe",
-            "timeline", "completed", "completion",
-            "when should", "finish by"
+            "deadline", "timeline", "timeframe",
+            "completion date", "finish by", "delivery date",
+            "delivery schedule", "launch date"
         ],
-        "design_ux": [
-            "design", "colour", "color", "visual",
-            "theme", "usability", "user-friendly",
-            "navigation", "user experience", "workflow"
+
+        "design": [
+            "design", "colour", "color", "theme",
+            "visual", "branding", "appearance"
         ],
-        "features": [
-            "features", "functionality", "functions"
-        ],
+
         "technology": [
             "technology", "framework", "database",
-            "programming language"
+            "programming language", "tech stack", "hosting"
         ],
-        "platform": [
-            "ios", "android", "operating system",
-            "mobile platforms"
-        ],
+
         "audience": [
-            "target audience", "students", "users"
-        ]
+            "target audience", "intended users", "who will use"
+        ],
+
+        "features": [
+            "features", "functionalities", "core functions",
+            "what should the app include"
+        ],
+
+        "performance": [
+            "performance", "loading speed", "response time",
+            "speed benchmark", "scalability"
+        ],
+
+        "usability": [
+            "usability", "navigation", "user experience",
+            "easy to use", "user friendly"
+        ],
+
+        "payment": [
+            "payment gateway", "payment method",
+            "payment provider"
+        ],
+
+        "devices": [
+            "devices", "screen sizes",
+            "mobile", "desktop compatibility"
+        ],
+
+        "authentication": [
+            "user account", "password recovery",
+            "student verification", "account verification"
+        ],
     }
 
     for question in questions:
+        if not isinstance(question, str) or not question.strip():
+            continue
+
         normalized = re.sub(
-            r"\s+", " ", question.lower()
+            r"[^a-z0-9\s]",
+            "",
+            question.lower(),
+        )
+
+        normalized = re.sub(
+            r"\s+",
+            " ",
+            normalized,
         ).strip()
 
-        category = None
+        if normalized in seen_questions:
+            continue
 
-        for name, keywords in question_categories.items():
-            if any(keyword in normalized for keyword in keywords):
-                category = name
-                break
+        categories = [
+            name
+            for name, keywords in question_categories.items()
+            if any(keyword in normalized for keyword in keywords)
+        ]
 
-        if category:
-            if category not in seen_categories:
-                cleaned.append(question)
-                seen_categories.add(category)
-        elif normalized not in seen_categories:
-            cleaned.append(question)
-            seen_categories.add(normalized)
+        # Ignore questions about information already mentioned.
+        # Exception: vague information still needs clarification.
+        if any(
+            supplied_categories.get(category, False)
+            and category not in {"deadline", "design", "features",
+                                 "performance", "usability"}
+            for category in categories
+        ):
+            continue
+
+        # Keep only one question per category.
+        if any(category in seen_categories for category in categories):
+            continue
+
+        seen_questions.add(normalized)
+        seen_categories.update(categories)
+
+        cleaned.append(question)
 
     return cleaned
+
 
 
 
@@ -95,62 +224,64 @@ def analyze_request(request: AnalyzeRequest):
     description = request.project_description
 
     try:
-        # Step 1: Get AI-powered analysis
+        # Step 1: Get AI-powered analysis.
         ai_result = analyze_with_ai(description)
 
     except Exception as error:
         logging.exception("Gemini AI analysis failed")
 
         raise HTTPException(
-        status_code=502,
-        detail="AI analysis failed. Please try again."
-    ) from error
+            status_code=502,
+            detail="AI analysis failed. Please try again.",
+        ) from error
 
-    # Step 2: Verify AI-generated quotes
+    # Step 2: Verify AI-generated quotes.
     confirmed = verify_quotes(
         description,
-        ai_result["confirmed"]
+        ai_result["confirmed"],
     )
 
     unclear = verify_quotes(
         description,
-        ai_result["unclear"]
+        ai_result["unclear"],
     )
 
-    # Step 3: Detect vague terms using Python
+    # Step 3: Detect vague terms using Python.
     vague_terms = detect_vague_terms(description)
 
-    # Step 4: Detect missing information using Python
+    # Step 4: Detect missing information using Python.
     missing = detect_missing_information(description)
 
-    # Step 5: Generate rule-based questions
+    # Step 5: Generate rule-based clarification questions.
     rule_questions = generate_clarification_questions(
         missing,
-        vague_terms
+        vague_terms,
     )
 
-    # Step 6: Combine AI and rule-based questions
+    # Step 6: Combine AI and rule-based questions.
     all_questions = (
-        ai_result["clarification_questions"] + rule_questions
+        ai_result["clarification_questions"]
+        + rule_questions
     )
 
     clarification_questions = clean_clarification_questions(
-         all_questions
+        all_questions,
+        description,
     )
 
-    # Step 7: Combine deliverables
+    # Step 7: Combine AI and rule-based deliverables.
     rule_deliverables = generate_deliverables(description)
 
     deliverables = list(dict.fromkeys(
         ai_result["deliverables"] + rule_deliverables
     ))
 
-    # Step 8: Return validated response
+    # Step 8: Return validated response.
     return {
         "confirmed": confirmed,
         "unclear": unclear,
         "missing": missing,
         "vague_terms": vague_terms,
         "deliverables": deliverables,
-        "clarification_questions": clarification_questions
+        "clarification_questions": clarification_questions,
     }

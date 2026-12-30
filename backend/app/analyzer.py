@@ -3,30 +3,35 @@ import re
 
 
 VAGUE_TERMS = {
-    "modern": "The design style or specific visual requirements are not defined.",
-    "quickly": "The expected completion date or timeline is not specified.",
-    "simple": "The expected level of functionality is not clearly explained.",
-    "user-friendly": "Usability expectations and user experience requirements are not defined.",
-    "attractive": "The expected visual appearance is subjective and needs clarification.",
-    "professional": "The required design standards or professional expectations are not specified.",
-    "easy to use": "The expected usability and navigation requirements are unclear.",
-    "high quality": "The quality standards and acceptance criteria are not specified.",
-    "fast": "The expected performance or response time is not defined.",
-    "secure": "Specific security requirements and standards are not mentioned.",
-    "many users": "The expected number of users or concurrent users is not specified.",
-    "some features": "The specific features required have not been identified.",
+    "modern": "The design style or visual requirements are not defined.",
+    "quickly": "The expected completion timeline is not specified.",
+    "as soon as possible": "A specific project deadline is not provided.",
+    "simple": "The expected level of functionality and simplicity is unclear.",
+    "user-friendly": "Usability and user experience expectations are not defined.",
+    "attractive": "The expected visual appearance is subjective.",
+    "professional": "The required design standards are not specified.",
+    "easy to use": "Navigation and usability expectations are unclear.",
+    "high quality": "Quality standards and acceptance criteria are not specified.",
+    "fast": "Expected performance and response time are not defined.",
+    "secure": "Specific security requirements are not mentioned.",
+    "many users": "The expected number of users is not specified.",
+    "some features": "The specific required features are not identified.",
     "etc": "The complete list of requirements is not specified.",
     "good design": "The expected design style and visual standards are unclear.",
-    "responsive": "The supported screen sizes and devices are not specified.",
-    "scalable": "The expected growth and scalability requirements are not defined."
+    "responsive": "Supported devices and screen sizes are not fully specified.",
+    "scalable": "Expected growth and scalability requirements are not defined."
 }
+
+
+def contains_any(text, patterns):
+    return any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
 
 
 def detect_vague_terms(description: str):
     detected_terms = []
 
     for term, explanation in VAGUE_TERMS.items():
-        pattern = r"\b" + re.escape(term) + r"\b"
+        pattern = r"(?<!\w)" + re.escape(term) + r"(?!\w)"
 
         if re.search(pattern, description, re.IGNORECASE):
             detected_terms.append({
@@ -38,17 +43,10 @@ def detect_vague_terms(description: str):
 
 
 def extract_requirements(description: str):
-    sentences = re.split(r'(?<=[.!?])\s+', description.strip())
+    sentences = re.split(r"(?<=[.!?])\s+", description.strip())
 
     confirmed = []
     unclear = []
-
-    # Recognize common project types and explicitly named pages.
-    requirement_pattern = (
-    r"\b(?:web\s+app|mobile\s+app|website|application|system|platform)\b"
-    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+website\b"
-    r"|\b[A-Za-z][A-Za-z0-9'-]*\s+page\b"
-    )
 
     for sentence in sentences:
         sentence = sentence.strip()
@@ -56,44 +54,20 @@ def extract_requirements(description: str):
         if not sentence:
             continue
 
-        vague_found = []
-
-        for term in VAGUE_TERMS:
-            pattern = r"\b" + re.escape(term) + r"\b"
-
-            if re.search(pattern, sentence, re.IGNORECASE):
-                vague_found.append(term)
-
-        if vague_found:
-            # Keep each vague term's original wording as evidence.
-            for term in vague_found:
-                match = re.search(
-                    r"\b" + re.escape(term) + r"\b",
-                    sentence,
-                    re.IGNORECASE
-                )
-
-                if match:
-                    unclear.append({
-                        "text": f"The meaning of '{term}' needs clarification.",
-                        "quote": match.group(0)
-                    })
-
-            # Extract concrete requirements separately.
-            matches = re.finditer(
-                requirement_pattern,
+        vague_found = [
+            term for term in VAGUE_TERMS
+            if re.search(
+                r"(?<!\w)" + re.escape(term) + r"(?!\w)",
                 sentence,
                 re.IGNORECASE
             )
+        ]
 
-            for match in matches:
-                requirement = match.group(0).strip()
-
-                confirmed.append({
-                    "text": requirement,
-                    "quote": requirement
-                })
-
+        if vague_found:
+            unclear.append({
+                "text": sentence,
+                "quote": sentence
+            })
         else:
             confirmed.append({
                 "text": sentence,
@@ -103,119 +77,86 @@ def extract_requirements(description: str):
     return confirmed, unclear
 
 
-
 def detect_missing_information(description: str):
-    description_lower = description.lower()
+    text = description.lower()
 
-    required_information = {
-        "Project budget": [
-            r"\bbudget\b",
-            r"\bcost\b",
-            r"\bprice\b",
-            r"\b₹\s*[\d,]+",
-            r"\brs\.?\s*[\d,]+",
-            r"\binr\s*[\d,]+",
-            r"\$\s*[\d,]+",
-            r"\b\d[\d,]*\s*(?:rupees|inr)\b"
-        ],
+    budget_patterns = [
+        r"(?:₹|rs\.?|inr|\$)\s*[\d,]+(?:\.\d+)?",
+        r"\b[\d,]+(?:\.\d+)?\s*(?:rupees|inr|usd|dollars)\b",
+        r"\bbudget\s*(?:of|is|:)?\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]+",
+        r"\bunder\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]+"
+    ]
 
-        "Project deadline": [
-            r"\bdeadline\b",
-            r"\bdue date\b",
-            r"\bdelivery date\b",
-            r"\bdeliver by\b",
-            r"\bcomplete by\b",
-            r"\bby next week\b",
-            r"\bby monday\b",
-            r"\bby friday\b",
-            r"\bwithin \d+ days?\b",
-            r"\bwithin \d+ weeks?\b",
-            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
-            r"\b\d{1,2}\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|september|oct|october|nov|november|dec|december)\b"
-        ],
+    deadline_patterns = [
+        r"\bby\s+(?:next\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b",
+        r"\bwithin\s+\d+\s+(?:days?|weeks?|months?)\b",
+        r"\b(?:deadline|due date|delivery date)\s*(?:is|:)?\s*\w+",
+        r"\bcomplete(?:d)?\s+by\s+\w+",
+        r"\bdeliver\s+by\s+\w+",
+        r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+        r"\b\d{1,2}\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|september|oct|october|nov|november|dec|december)\b"
+    ]
 
-        "Target audience": [
-             r"\btarget audience\b",
-             r"\btarget customers\b",
-             r"\bintended for\b",
-             r"\bdesigned for\b",
-             r"\bused by\b",
-             r"\bfor students\b",
-             r"\bfor children\b",
-             r"\bfor businesses\b",
-             r"\bfor business owners\b",
-             r"\bfor developers\b",
-             r"\bfor teachers\b",
-             r"\bfor patients\b",
-             r"\bfor customers\b",
-             r"\bfor professionals\b",
-             r"\bfor college students\b",
-             r"\bfor university students\b",
-             r"\bfor school students\b",
-             r"\bfor school children\b",
-             r"\bfor young adults\b"
-        ],
+    audience_patterns = [
+        r"\bfor\s+(?:college\s+)?students\b",
+        r"\bfor\s+(?:school\s+)?children\b",
+        r"\bfor\s+customers\b",
+        r"\bfor\s+patients\b",
+        r"\bfor\s+teachers\b",
+        r"\bfor\s+developers\b",
+        r"\bfor\s+business(?:es)?\b",
+        r"\bfor\s+professionals\b",
+        r"\btarget audience\b",
+        r"\bintended for\b",
+        r"\bused by\b",
+        r"\bdesigned for\b"
+    ]
 
+    # A generic mention of "features" does not count as a feature list.
+    feature_patterns = [
+        r"\blogin\b", r"\bsign[- ]?up\b", r"\bregistration\b",
+        r"\bpayment\b", r"\bcheckout\b", r"\bshopping cart\b",
+        r"\bproduct listings?\b", r"\bproduct search\b",
+        r"\bsearch functionality\b", r"\bbooking\b",
+        r"\btracking\b", r"\bdashboard\b", r"\bnotifications?\b",
+        r"\breviews?\b", r"\buser profiles?\b", r"\badmin panel\b",
+        r"\bcontact form\b", r"\bappointments?\b",
+        r"\bfeatures?\s+(?:include|such as|like)\s+\w+"
+    ]
 
-        "Required features": [
-            r"\bfeatures?\b",
-            r"\bfunctionality\b",
-            r"\bpages?\b",
-            r"\blogin\b",
-            r"\bregistration\b",
-            r"\bpayment\b",
-            r"\bcheckout\b",
-            r"\bsearch\b",
-            r"\bdashboard\b",
-            r"\bbooking\b",
-            r"\btracking\b",
-            r"\bnotifications?\b",
-            r"\bmenu\b",
-            r"\bcontact\b"
-        ],
+    design_patterns = [
+        r"\bcolour scheme\b", r"\bcolor scheme\b",
+        r"\bcolou?r palette\b", r"\bbranding\b",
+        r"\bdesign reference\b", r"\bdesign inspiration\b",
+        r"\bminimalist\b", r"\bminimal\b", r"\bmaterial design\b",
+        r"\bdark theme\b", r"\blight theme\b",
+        r"\b(?:blue|green|red|black|white|purple|orange)\s+(?:theme|colour|color)\b"
+    ]
 
-        "Design preferences": [
-            r"\bdesign\b",
-            r"\bstyle\b",
-            r"\btheme\b",
-            r"\bcolour\b",
-            r"\bcolor\b",
-            r"\blayout\b",
-            r"\bvisual\b",
-            r"\bdesign reference\b"
-        ],
+    technology_patterns = [
+        r"\bpython\b", r"\bjavascript\b", r"\btypescript\b",
+        r"\breact\b", r"\bangular\b", r"\bvue\b",
+        r"\bnode\.?js\b", r"\bfastapi\b", r"\bdjango\b",
+        r"\bflutter\b", r"\breact native\b",
+        r"\bmysql\b", r"\bpostgresql\b", r"\bmongodb\b",
+        r"\bsqlite\b", r"\btechnology stack\b",
+        r"\btech stack\b", r"\bframework\b",
+        r"\bprogramming language\b", r"\bdatabase\b"
+    ]
 
-        "Technology requirements": [
-            r"\btechnology\b",
-            r"\btech stack\b",
-            r"\bframework\b",
-            r"\bprogramming language\b",
-            r"\bdatabase\b",
-            r"\bpython\b",
-            r"\bjavascript\b",
-            r"\breact\b",
-            r"\bangular\b",
-            r"\bvue\b",
-            r"\bnode\.?js\b",
-            r"\bfastapi\b",
-            r"\bdjango\b",
-            r"\bflutter\b",
-            r"\breact native\b",
-            r"\bmysql\b",
-            r"\bpostgresql\b",
-            r"\bmongodb\b"
-        ]
-    }
+    required_information = [
+        ("Project budget", budget_patterns),
+        ("Project deadline", deadline_patterns),
+        ("Target audience", audience_patterns),
+        ("Required features", feature_patterns),
+        ("Design preferences", design_patterns),
+        ("Technology requirements", technology_patterns)
+    ]
 
     missing = []
 
-    for field, patterns in required_information.items():
-        found = any(
-            re.search(pattern, description_lower)
-            for pattern in patterns
-        )
-
-        if not found:
+    for field, patterns in required_information:
+        if not contains_any(text, patterns):
             missing.append(field)
 
     return missing
@@ -223,127 +164,163 @@ def detect_missing_information(description: str):
 
 def generate_clarification_questions(missing: list, vague_terms: list):
     question_mapping = {
-    "Project budget": "What is your expected project budget?",
-    "Project deadline": "When should the project be completed?",
-    "Target audience": "Who is the intended target audience for this project?",
-    "Required features": "Which specific features are essential for this project?",
-    "Design preferences": "Do you have any preferred design style, colours, or visual references?",
-    "Technology requirements": "Do you have any preferred programming languages, frameworks, or databases?"
+        "Project budget":
+            "What is the expected project budget or budget range?",
+        "Project deadline":
+            "What specific date or timeframe should the project be completed by?",
+        "Target audience":
+            "Who are the primary users or target audience for this project?",
+        "Required features":
+            "Which specific features and functions are essential for the project?",
+        "Design preferences":
+            "Do you have preferred colours, branding guidelines, design references, or visual examples?",
+        "Technology requirements":
+            "Do you have preferred programming languages, frameworks, or databases?"
     }
 
-
     vague_question_mapping = {
-        "modern": "What design style or visual theme do you prefer?",
-        "quickly": "What is your expected project completion date?",
-        "simple": "Which essential features and functions should be included?",
-        "user-friendly": "What usability and navigation experience do you expect?",
-        "attractive": "Can you describe the visual appearance you prefer?",
-        "professional": "Are there any specific design standards or references to follow?",
-        "easy to use": "What navigation and usability requirements should be followed?",
-        "high quality": "What quality standards or acceptance criteria should be met?",
-        "fast": "What response time or performance level do you expect?",
-        "secure": "What security requirements should the system follow?",
-        "many users": "How many concurrent users should the website support?",
-        "some features": "Which specific features do you want included?",
-        "etc": "Can you provide the complete list of required items?",
-        "good design": "What design style and visual standards do you prefer?",
-        "responsive": "Which devices and screen sizes must be supported?",
-        "scalable": "What level of future growth should the system support?"
+        "modern":
+            "Can you share a design reference or describe the visual style you expect?",
+        "quickly":
+            "What specific completion date or timeframe do you expect?",
+        "as soon as possible":
+            "What is the latest acceptable project delivery date?",
+        "simple":
+            "What level of functionality and simplicity do you expect?",
+        "user-friendly":
+            "What usability or navigation expectations should the interface meet?",
+        "attractive":
+            "Can you provide examples of the visual appearance you prefer?",
+        "professional":
+            "Are there specific professional design standards or brand guidelines to follow?",
+        "easy to use":
+            "Which navigation and usability requirements are important?",
+        "high quality":
+            "What quality standards or acceptance criteria should the project meet?",
+        "fast":
+            "What page-loading or response-time target should the system meet?",
+        "secure":
+            "Are there specific security, authentication, or data-protection requirements?",
+        "many users":
+            "How many simultaneous users should the system support?",
+        "some features":
+            "Which exact features should be included?",
+        "etc":
+            "Can you specify the remaining required items?",
+        "good design":
+            "What design style, colours, or visual references do you prefer?",
+        "responsive":
+            "Which devices and screen sizes must be supported?",
+        "scalable":
+            "What expected user growth or traffic should the system handle?"
     }
 
     questions = []
 
     for item in missing:
-        if item in question_mapping:
-            questions.append(question_mapping[item])
+        question = question_mapping.get(item)
+        if question:
+            questions.append(question)
+
+    # Avoid asking the same question twice.
+    existing = {q.lower() for q in questions}
 
     for item in vague_terms:
         term = item["term"]
+        question = vague_question_mapping.get(term)
 
-        if term in vague_question_mapping:
-            questions.append(vague_question_mapping[term])
+        if question and question.lower() not in existing:
+            questions.append(question)
+            existing.add(question.lower())
 
     return questions
 
 
 def generate_deliverables(description: str):
-    description_lower = description.lower()
+    text = description.lower()
 
     deliverables = [
-        "Prepare project requirements document",
-        "Confirm project scope"
+        "Prepare and document the project requirements",
+        "Confirm project scope and assumptions"
     ]
 
-    # Project type detection
-    if any(word in description_lower for word in [
-        "restaurant", "food", "menu"
-    ]):
-        deliverables.append(
-            "Define restaurant menu and contact page specifications"
+    project_types = [
+        (
+            ["restaurant", "food ordering", "food delivery"],
+            "Define restaurant menu, ordering and contact requirements"
+        ),
+        (
+            ["e-commerce", "ecommerce", "online store", "shopping website"],
+            "Define product catalogue, shopping cart and checkout workflow"
+        ),
+        (
+            ["portfolio", "personal website"],
+            "Define portfolio sections, content and presentation requirements"
+        ),
+        (
+            ["mobile app", "mobile application"],
+            "Define mobile application screens and navigation workflow"
+        ),
+        (
+            ["school", "college", "education", "learning platform"],
+            "Define educational content and student-user workflows"
         )
+    ]
 
-    elif any(word in description_lower for word in [
-        "e-commerce", "ecommerce", "online store", "shopping"
-    ]):
-        deliverables.append(
-            "Define product catalogue and shopping workflow"
-        )
+    for keywords, deliverable in project_types:
+        if any(keyword in text for keyword in keywords):
+            deliverables.append(deliverable)
+            break
 
-    elif any(word in description_lower for word in [
-        "portfolio", "personal website"
-    ]):
-        deliverables.append(
-            "Define portfolio sections and content requirements"
-        )
-
-    elif any(word in description_lower for word in [
-        "mobile app", "mobile application"
-    ]):
-        deliverables.append(
-            "Define mobile application screens and navigation"
-        )
-
-    else:
-        deliverables.append(
-            "Identify and document project-specific deliverables"
-        )
-
-    # Feature-based deliverable detection
     feature_mapping = {
-        "login": "Specify user login and authentication workflow",
+        "login": "Specify login and authentication workflow",
         "registration": "Define user registration and account creation workflow",
         "payment": "Define payment processing and checkout workflow",
+        "shopping cart": "Document shopping cart and order workflow",
         "product": "Document product listing and catalogue requirements",
         "booking": "Define booking and reservation workflow",
         "tracking": "Specify tracking functionality and status updates",
         "dashboard": "Define dashboard layout and information requirements",
         "search": "Specify search functionality and filtering requirements",
         "notification": "Define notification and alert functionality",
-        "contact": "Specify contact page and communication requirements",
+        "contact": "Specify contact and communication requirements",
         "menu": "Document menu structure and item details",
-        "review": "Define customer review and feedback functionality"
+        "review": "Define customer review and feedback functionality",
+        "chat": "Define messaging and communication functionality",
+        "admin": "Specify administrator roles and management permissions"
     }
 
     for keyword, deliverable in feature_mapping.items():
-        if keyword in description_lower:
-            if deliverable not in deliverables:
-                deliverables.append(deliverable)
+        if re.search(r"\b" + re.escape(keyword) + r"\b", text):
+            deliverables.append(deliverable)
 
-    # Add general completion requirements
+    if re.search(r"\b(?:fast|quick|performance|many users|scalable)\b", text):
+        deliverables.append(
+            "Define performance and scalability expectations"
+        )
+
+    if re.search(r"\bsecure\b|\bsecurity\b", text):
+        deliverables.append(
+            "Define security and data-protection requirements"
+        )
+
     deliverables.append(
-        "Define project testing and acceptance criteria"
+        "Define testing, validation and acceptance criteria"
     )
 
-    return deliverables
+    return list(dict.fromkeys(deliverables))
 
 
 def verify_quotes(description: str, requirements: list):
     verified_requirements = []
 
     for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+
         quote = requirement.get("quote", "")
 
-        if quote and quote in description:
+        if isinstance(quote, str) and quote.strip() and quote in description:
             verified_requirements.append(requirement)
 
     return verified_requirements
