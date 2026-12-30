@@ -2,43 +2,108 @@
 import { useState } from 'react'
 import { analyseRequest as analyseClientRequest } from './services/analysisApi'
 
-const sampleResult = {
-  confirmed: [
-    {
-      title: 'Build a responsive website',
-      quote: '"We need a responsive website for our business."',
-    },
-    {
-      title: 'Include a contact page',
-      quote: '"The website should have a contact page."',
-    },
-  ],
-  unclear: [
-    {
-      title: 'Modern design',
-      quote: '"We want a modern and attractive design."',
-    },
-  ],
-  missing: [
-    'Target audience',
-    'Project deadline',
-    'Budget',
-    'Required number of pages',
-  ],
-  vague: ['Modern', 'Attractive', 'User-friendly'],
-  questions: [
-    'Who is the target audience for this website?',
-    'What is your expected project deadline?',
-    'Do you have any reference websites or design preferences?',
-    'What is the estimated project budget?',
-  ],
-  brief:
-    'Create a responsive business website with a contact page. The design should be modern and attractive. Further clarification is needed about the target audience, timeline, budget and design references.',
-  deliverables: [
-    'Responsive website',
-    'Contact page',
-    'Modern visual design',
-  ],
+function Section({ title, subtitle, children, icon = '✦' }) {
+  return (
+    <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5 shadow-xl shadow-black/10 backdrop-blur-xl">
+      <div className="mb-5 flex items-start gap-3">
+        <span className="text-xl text-[#D7B98E]">{icon}</span>
+        <div>
+          <h2 className="font-bold text-[#E9E5D8]">{title}</h2>
+          {subtitle && (
+            <p className="mt-1 text-xs text-[#A8B6AC]">{subtitle}</p>
+          )}
+        </div>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function RequirementCard({ item, type }) {
+  const style = type === 'confirmed'
+    ? 'border-[#668B78]/30 bg-[#668B78]/5'
+    : 'border-[#D7B98E]/30 bg-[#D7B98E]/5'
+
+  return (
+    <details className={`group rounded-xl border p-4 ${style}`}>
+      <summary className="cursor-pointer list-none">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-semibold leading-relaxed text-[#E9E5D8]">
+            {item.title}
+          </p>
+          <span className="text-xs text-[#A8B6AC] transition group-open:rotate-180">
+            ▼
+          </span>
+        </div>
+        <p className="mt-2 text-xs text-[#A8B6AC]">
+          View original evidence
+        </p>
+      </summary>
+
+      <div className="mt-3 rounded-lg border border-[#294338] bg-[#0C1915] p-3">
+        <p className="text-xs text-[#A8B6AC]">Original client quote</p>
+        <p className="mt-2 text-sm italic text-[#E9E5D8]">
+          "{item.quote || 'No supporting quote available.'}"
+        </p>
+      </div>
+    </details>
+  )
+}
+
+function FlowNode({ number, title, description, status, accent = 'sage' }) {
+  const colors = accent === 'champagne'
+    ? {
+        border: 'border-[#D7B98E]/40',
+        icon: 'bg-[#D7B98E]/15 text-[#D7B98E]',
+        status: 'text-[#D7B98E]',
+      }
+    : {
+        border: 'border-[#668B78]/40',
+        icon: 'bg-[#668B78]/15 text-[#B8D9C5]',
+        status: 'text-[#B8D9C5]',
+      }
+
+  return (
+    <div className={`flex min-h-36 flex-col rounded-2xl border ${colors.border} bg-[#142720]/90 p-4 transition hover:-translate-y-1 hover:bg-[#1B342A]`}>
+      <div className="mb-3 flex items-center justify-between">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold ${colors.icon}`}>
+          {number}
+        </span>
+        <span className="text-xs text-[#B8D9C5]">✓</span>
+      </div>
+
+      <h3 className="text-sm font-bold text-[#E9E5D8]">{title}</h3>
+
+      <p className="mt-2 text-xs leading-5 text-[#A8B6AC]">
+        {description}
+      </p>
+
+      <div className={`mt-auto pt-3 text-[10px] font-bold uppercase tracking-wider ${colors.status}`}>
+        {status}
+      </div>
+    </div>
+  )
+}
+
+function getQuestionPriority(question) {
+  const criticalKeywords = [
+    'budget',
+    'deadline',
+    'timeline',
+    'payment gateway',
+    'payment provider',
+    'technology',
+    'framework',
+    'hosting',
+    'authentication',
+    'verification',
+  ]
+
+  const normalized = question.toLowerCase()
+
+  return criticalKeywords.some(keyword => normalized.includes(keyword))
+    ? 'Critical'
+    : 'Important'
 }
 
 function App() {
@@ -63,19 +128,12 @@ function App() {
 
     try {
       const data = await analyseClientRequest(request)
-
       setResult(data)
       setBrief(data.brief || '')
     } catch (err) {
       console.error('Analysis API error:', err)
-
-      // Demo mode until the FastAPI backend is connected.
-      await new Promise(resolve => setTimeout(resolve, 900))
-
-      setResult(sampleResult)
-      setBrief(sampleResult.brief)
       setError(
-        'Demo mode: Backend is not connected yet. Showing sample analysis.'
+        err.message || 'Unable to analyse the request. Please try again.'
       )
     } finally {
       setLoading(false)
@@ -94,216 +152,522 @@ function App() {
     try {
       await navigator.clipboard.writeText(brief)
       setError('')
-      alert('Project brief copied successfully!')
+      window.alert('Project brief copied successfully!')
     } catch {
       setError('Unable to copy. Please copy the brief manually.')
     }
   }
 
-  // Download the edited project brief as a text file.
-  function downloadBrief() {
+  function downloadBrief(format) {
     if (!brief.trim()) {
       setError('There is no project brief to download.')
       return
     }
 
+    const isMarkdown = format === 'md'
     const blob = new Blob([brief], {
-      type: 'text/plain;charset=utf-8',
+      type: isMarkdown
+        ? 'text/markdown;charset=utf-8'
+        : 'text/plain;charset=utf-8',
     })
 
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
 
     link.href = url
-    link.download = 'BriefReady_Project_Brief.txt'
+    link.download = isMarkdown
+      ? 'BriefReady_Project_Brief.md'
+      : 'BriefReady_Project_Brief.txt'
 
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-
     URL.revokeObjectURL(url)
     setError('')
   }
 
-  const Section = ({ title, children, color }) => (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className={`mb-4 text-lg font-bold ${color}`}>
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
+  const confirmedCount = result?.confirmed?.length || 0
+  const unclearCount = result?.unclear?.length || 0
+  const missingCount = result?.missing?.length || 0
+  const totalDeliverables = result?.deliverables?.length || 0
+
+  const totalRequirements =
+    confirmedCount + unclearCount + missingCount
+
+  const readiness = totalRequirements
+    ? Math.round((confirmedCount / totalRequirements) * 100)
+    : 0
+
+  const progress = totalDeliverables
+    ? Math.round((checked.length / totalDeliverables) * 100)
+    : 0
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="relative min-h-screen overflow-hidden bg-[#0C1915] text-[#E9E5D8]">
+
+      {/* Background */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#668B78]/10 blur-[120px]" />
+        <div className="absolute -right-40 top-60 h-96 w-96 rounded-full bg-[#D7B98E]/10 blur-[120px]" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#668B78]/10 blur-[120px]" />
+      </div>
 
       {/* Header */}
-      <header className="border-b border-slate-200 bg-white px-8 py-5">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-extrabold text-indigo-700">
-              BriefReady
-            </h1>
-            <p className="text-sm text-slate-500">
-              Turn unclear requests into clear project briefs.
-            </p>
+      <header className="relative border-b border-[#294338] bg-[#0C1915]/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#668B78] to-[#294338] text-xl font-black text-white shadow-lg">
+              B
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#E9E5D8]">
+                BriefReady
+              </h1>
+              <p className="text-xs text-[#A8B6AC]">
+                Intelligent Project Planning Workspace
+              </p>
+            </div>
           </div>
 
-          <span className="rounded-full bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700">
-            Project Workspace
-          </span>
+          <div className="flex items-center gap-2 rounded-full border border-[#668B78]/30 bg-[#668B78]/10 px-4 py-2">
+            <span className="h-2 w-2 rounded-full bg-[#B8D9C5]" />
+            <span className="text-xs font-semibold text-[#B8D9C5]">
+              AI Workspace
+            </span>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-7 px-6 py-8">
+      <main className="relative mx-auto max-w-7xl space-y-8 px-5 py-10">
 
-        {/* Page heading */}
-        <div>
-          <h2 className="text-3xl font-bold text-slate-900">
-            Client Request Analysis
+        {/* Introduction */}
+        <div className="max-w-3xl">
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#D7B98E]">
+            AI-powered requirement intelligence
+          </p>
+
+          <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-[#E9E5D8] md:text-4xl">
+            From unclear ideas to
+            <span className="bg-gradient-to-r from-[#B8D9C5] to-[#D7B98E] bg-clip-text text-transparent">
+              {' '}clear project plans.
+            </span>
           </h2>
-          <p className="mt-2 text-slate-500">
-            Understand client expectations before starting the project.
+
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-[#A8B6AC] md:text-base">
+            Analyse client requests, identify missing information and
+            create structured project briefs before development begins.
           </p>
         </div>
 
         {/* Request input */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <label className="mb-3 block font-bold text-slate-800">
-            Client Project Request
-          </label>
+        <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-6 shadow-2xl md:p-8">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-[#E9E5D8]">
+                Client Project Request
+              </h3>
+              <p className="mt-1 text-xs text-[#A8B6AC]">
+                Paste the original client message below.
+              </p>
+            </div>
+            <span className="rounded-lg border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-3 py-2 text-xs font-semibold text-[#D7B98E]">
+              STEP 01
+            </span>
+          </div>
 
           <textarea
             value={request}
             onChange={e => setRequest(e.target.value)}
-            placeholder="Paste the client's project request here..."
-            className="min-h-44 w-full rounded-xl border border-slate-300 p-4 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+            placeholder="Example: I need an e-commerce website for college students..."
+            className="min-h-44 w-full resize-y rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition placeholder:text-[#718078] focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
           />
 
           {error && (
-            <p className="mt-3 text-sm text-amber-700">
+            <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-300">
               {error}
             </p>
           )}
 
-          <button
-            onClick={handleAnalyse}
-            disabled={loading}
-            className="mt-4 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? 'Analysing request...' : '✦ Analyse Request'}
-          </button>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <button
+              onClick={handleAnalyse}
+              disabled={loading}
+              className="rounded-xl bg-gradient-to-r from-[#668B78] to-[#294338] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? 'Analysing...' : '✦ Analyse Request'}
+            </button>
+
+            <span className="text-xs text-[#A8B6AC]">
+              Powered by Gemini AI
+            </span>
+          </div>
         </section>
 
-        {/* Loading state */}
+        {/* Loading */}
         {loading && (
-          <div className="rounded-xl bg-indigo-50 p-5 text-center text-indigo-700">
-            Analysing the client request. Please wait...
+          <div className="rounded-xl border border-[#668B78]/30 bg-[#668B78]/5 p-6 text-center">
+            <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-[#668B78]/20 border-t-[#B8D9C5]" />
+            <p className="font-semibold text-[#B8D9C5]">
+              Analysing your project request...
+            </p>
+            <p className="mt-2 text-xs text-[#A8B6AC]">
+              Identifying requirements and preparing your project brief.
+            </p>
           </div>
         )}
 
-        {/* Analysis results */}
+        {/* Results */}
         {result && !loading && (
-          <>
+          <div className="space-y-7">
 
-            {/* Requirement sections */}
-            <div className="grid gap-5 md:grid-cols-3">
+            {/* Summary */}
+            <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-6">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#D7B98E]">
+                Analysis overview
+              </p>
+              <h3 className="mt-2 text-xl font-bold text-[#E9E5D8]">
+                Your requirement snapshot
+              </h3>
 
-              <Section
-                title="✓ Confirmed Requirements"
-                color="text-emerald-700"
-              >
-                {result.confirmed?.map((item, index) => (
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    count: confirmedCount,
+                    title: 'Confirmed',
+                    description: 'Explicit requirements',
+                    color: 'text-[#B8D9C5]',
+                    border: 'border-[#668B78]/30',
+                  },
+                  {
+                    count: unclearCount,
+                    title: 'Unclear',
+                    description: 'Need clarification',
+                    color: 'text-[#D7B98E]',
+                    border: 'border-[#D7B98E]/30',
+                  },
+                  {
+                    count: missingCount,
+                    title: 'Missing',
+                    description: 'Information not provided',
+                    color: 'text-rose-300',
+                    border: 'border-rose-400/30',
+                  },
+                ].map(item => (
                   <div
-                    key={index}
-                    className="mb-3 rounded-lg bg-emerald-50 p-3"
+                    key={item.title}
+                    className={`rounded-xl border ${item.border} bg-[#0C1915]/70 p-5`}
                   >
-                    <p className="font-semibold text-slate-800">
+                    <p className={`text-3xl font-extrabold ${item.color}`}>
+                      {item.count}
+                    </p>
+                    <p className="mt-2 text-sm font-semibold">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {item.quote}
+                    <p className="mt-1 text-xs text-[#A8B6AC]">
+                      {item.description}
                     </p>
                   </div>
                 ))}
+              </div>
+            </section>
+
+            {/* Readiness */}
+            <Section
+              title="Project Readiness"
+              subtitle="How much of the initial requirement information is confirmed?"
+              icon="◈"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-5">
+                <div>
+                  <p className="text-4xl font-extrabold text-[#B8D9C5]">
+                    {readiness}%
+                  </p>
+                  <p className="mt-2 text-xs text-[#A8B6AC]">
+                    Requirement completeness
+                  </p>
+                </div>
+                <span className="rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-4 py-2 text-xs font-semibold text-[#D7B98E]">
+                  {readiness >= 80
+                    ? 'High completeness'
+                    : readiness >= 50
+                      ? 'Partially defined'
+                      : 'More information needed'}
+                </span>
+              </div>
+
+              <div className="mt-5 h-3 overflow-hidden rounded-full bg-[#0C1915]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#668B78] to-[#D7B98E] transition-all duration-500"
+                  style={{ width: `${readiness}%` }}
+                />
+              </div>
+
+              <p className="mt-3 text-xs leading-5 text-[#A8B6AC]">
+                Calculated from confirmed, unclear and missing requirement
+                items. This is an informational completeness indicator,
+                not approval to begin development.
+              </p>
+            </Section>
+
+            {/* Workflow */}
+            <Section
+              title="Project Requirement Flow"
+              subtitle="From the original client request to a structured project brief."
+              icon="✧"
+            >
+              <div className="mb-5">
+                <p className="text-sm font-semibold text-[#E9E5D8]">
+                  Analysis workflow
+                </p>
+                <p className="mt-1 text-xs text-[#A8B6AC]">
+                  Initial analysis has been completed. Client clarification may still be required.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 items-center gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr]">
+                <FlowNode
+                  number="01"
+                  title="Client Request"
+                  description="Original project description received."
+                  status="Request received"
+                />
+
+                <div className="flex justify-center text-xl text-[#D7B98E]">
+                  ➜
+                </div>
+
+                <FlowNode
+                  number="02"
+                  title="AI Analysis"
+                  description="Gemini analyses the client's message."
+                  status="AI processed"
+                />
+
+                <div className="flex justify-center text-xl text-[#D7B98E]">
+                  ➜
+                </div>
+
+                <FlowNode
+                  number="03"
+                  title="Classification"
+                  description="Requirements grouped by their clarity."
+                  status="Requirements identified"
+                />
+
+                <div className="flex justify-center text-xl text-[#D7B98E]">
+                  ➜
+                </div>
+
+                <FlowNode
+                  number="04"
+                  title="Clarification"
+                  description="Questions prepared for the client."
+                  status="Awaiting responses"
+                  accent="champagne"
+                />
+
+                <div className="flex justify-center text-xl text-[#D7B98E]">
+                  ➜
+                </div>
+
+                <FlowNode
+                  number="05"
+                  title="Project Brief"
+                  description="Editable draft project scope."
+                  status="Draft generated"
+                  accent="champagne"
+                />
+              </div>
+
+              <div className="mt-5 rounded-xl border border-[#294338] bg-[#0C1915] p-4">
+                <p className="text-sm font-semibold text-[#E9E5D8]">
+                  ✦ From uncertainty to clarity
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#A8B6AC]">
+                  BriefReady organises the client's request, highlights
+                  missing information and prepares an editable project brief.
+                  Client responses are still required to resolve outstanding questions.
+                </p>
+              </div>
+            </Section>
+
+            {/* Requirement cards */}
+            <div className="grid gap-5 lg:grid-cols-3">
+              <Section
+                title="Confirmed Requirements"
+                subtitle="Explicitly mentioned by the client"
+                icon="✓"
+              >
+                <div className="space-y-3">
+                  {result.confirmed?.length ? (
+                    result.confirmed.map((item, index) => (
+                      <RequirementCard
+                        key={index}
+                        item={item}
+                        type="confirmed"
+                      />
+                    ))
+                  ) : (
+                    <p className="text-sm text-[#A8B6AC]">
+                      No confirmed requirements identified.
+                    </p>
+                  )}
+                </div>
               </Section>
 
               <Section
-                title="? Unclear Requirements"
-                color="text-amber-700"
+                title="Unclear Requirements"
+                subtitle="Details that need further explanation"
+                icon="?"
               >
-                {result.unclear?.map((item, index) => (
-                  <div
-                    key={index}
-                    className="mb-3 rounded-lg bg-amber-50 p-3"
-                  >
-                    <p className="font-semibold text-slate-800">
-                      {item.title}
+                <div className="space-y-3">
+                  {result.unclear?.length ? (
+                    result.unclear.map((item, index) => (
+                      <RequirementCard
+                        key={index}
+                        item={item}
+                        type="unclear"
+                      />
+                    ))
+                  ) : (
+                    <p className="text-sm text-[#A8B6AC]">
+                      No unclear requirements identified.
                     </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {item.quote}
-                    </p>
-                  </div>
-                ))}
+                  )}
+                </div>
               </Section>
 
               <Section
-                title="! Missing Requirements"
-                color="text-rose-700"
+                title="Missing Information"
+                subtitle="Information not found in the request"
+                icon="!"
               >
-                <ul className="list-inside list-disc space-y-3 text-sm text-slate-700">
-                  {result.missing?.map((item, index) => (
-                    <li key={index}>{item}</li>
-                  ))}
-                </ul>
+                <div className="space-y-3">
+                  {result.missing?.length ? (
+                    result.missing.map((item, index) => (
+                      <div
+                        key={index}
+                        className="flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/5 p-3"
+                      >
+                        <span className="mt-0.5 text-rose-300">●</span>
+                        <p className="text-sm text-[#E9E5D8]">{item}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-[#A8B6AC]">
+                      No missing information identified.
+                    </p>
+                  )}
+                </div>
               </Section>
-
             </div>
 
             {/* Vague terms */}
             <Section
               title="Vague Terms Detected"
-              color="text-purple-700"
+              subtitle="Words that may need more precise definitions"
+              icon="◈"
             >
-              <div className="flex flex-wrap gap-2">
-                {result.vague?.map((item, index) => (
-                  <span
-                    key={index}
-                    className="rounded-full bg-purple-100 px-4 py-2 text-sm font-medium text-purple-700"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
+              {result.vague?.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {result.vague.map((item, index) => (
+                    <span
+                      key={index}
+                      className="rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-4 py-2 text-xs font-semibold text-[#D7B98E]"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[#A8B6AC]">
+                  No specific vague terms detected.
+                </p>
+              )}
+            </Section>
+
+            {/* Clarification */}
+            <Section
+              title="Client Clarification"
+              subtitle="Questions to resolve missing and unclear details"
+              icon="?"
+            >
+              {result.questions?.length ? (
+                <div className="space-y-3">
+                  {result.questions.map((question, index) => {
+                    const priority = getQuestionPriority(question)
+                    const critical = priority === 'Critical'
+
+                    return (
+                      <div
+                        key={index}
+                        className="flex gap-4 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-4"
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D7B98E]/10 text-xs font-bold text-[#D7B98E]">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+
+                        <div className="flex-1">
+                          <div className="mb-2">
+                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                              critical
+                                ? 'bg-rose-400/10 text-rose-300'
+                                : 'bg-[#D7B98E]/10 text-[#D7B98E]'
+                            }`}>
+                              {priority}
+                            </span>
+                          </div>
+                          <p className="text-sm leading-6 text-[#E9E5D8]">
+                            {question}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-[#A8B6AC]">
+                  No clarification questions generated.
+                </p>
+              )}
             </Section>
 
             {/* Editable brief */}
             <Section
               title="Editable Project Brief"
-              color="text-indigo-700"
+              subtitle="Review, modify and export your generated project brief."
+              icon="▤"
             >
               <textarea
                 value={brief}
                 onChange={e => setBrief(e.target.value)}
                 placeholder="Your generated project brief will appear here..."
-                className="min-h-36 w-full rounded-xl border border-slate-300 p-4 outline-none focus:border-indigo-500"
+                className="min-h-64 w-full rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
               />
 
-              <div className="mt-3 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   onClick={copyBrief}
                   disabled={!brief.trim()}
-                  className="rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-[#668B78] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40"
                 >
                   Copy Brief
                 </button>
 
                 <button
-                  onClick={downloadBrief}
+                  onClick={() => downloadBrief('txt')}
                   disabled={!brief.trim()}
-                  className="rounded-xl bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl border border-[#668B78]/40 bg-[#668B78]/10 px-5 py-3 text-sm font-bold text-[#B8D9C5] transition hover:bg-[#668B78]/20 disabled:opacity-40"
                 >
-                  Download Brief
+                  Download TXT ↓
+                </button>
+
+                <button
+                  onClick={() => downloadBrief('md')}
+                  disabled={!brief.trim()}
+                  className="rounded-xl border border-[#D7B98E]/40 bg-[#D7B98E]/10 px-5 py-3 text-sm font-bold text-[#D7B98E] transition hover:bg-[#D7B98E]/20 disabled:opacity-40"
+                >
+                  Export Markdown ↓
                 </button>
               </div>
             </Section>
@@ -311,53 +675,78 @@ function App() {
             {/* Deliverables */}
             <Section
               title="Deliverables Checklist"
-              color="text-emerald-700"
+              subtitle="Track the project deliverables and completion status."
+              icon="✓"
             >
+              <div className="mb-5">
+                <div className="mb-2 flex justify-between text-xs">
+                  <span className="text-[#A8B6AC]">Completion progress</span>
+                  <span className="font-bold text-[#B8D9C5]">
+                    {progress}%
+                  </span>
+                </div>
+
+                <div className="h-2 overflow-hidden rounded-full bg-[#0C1915]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#668B78] to-[#B8D9C5] transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+
               <div className="space-y-3">
                 {result.deliverables?.map((item, index) => (
                   <label
                     key={index}
-                    className="flex items-center gap-3 text-slate-700"
+                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-4 transition hover:border-[#668B78]/40"
                   >
                     <input
                       type="checkbox"
                       checked={checked.includes(item)}
                       onChange={() => toggleDeliverable(item)}
-                      className="h-4 w-4 accent-indigo-600"
+                      className="mt-1 h-4 w-4 accent-[#668B78]"
                     />
-                    {item}
+
+                    <span className={`text-sm leading-6 ${
+                      checked.includes(item)
+                        ? 'text-[#718078] line-through'
+                        : 'text-[#E9E5D8]'
+                    }`}>
+                      {item}
+                    </span>
                   </label>
                 ))}
               </div>
-            </Section>
 
-            {/* Clarification questions */}
-            <Section
-              title="Client Clarification Questions"
-              color="text-amber-700"
-            >
-              <ol className="list-inside list-decimal space-y-3 text-slate-700">
-                {result.questions?.map((question, index) => (
-                  <li key={index}>{question}</li>
-                ))}
-              </ol>
+              <p className="mt-4 text-xs text-[#A8B6AC]">
+                {checked.length} of {totalDeliverables} deliverables completed.
+              </p>
             </Section>
-
-          </>
+          </div>
         )}
 
         {/* Empty state */}
         {!result && !loading && (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-            <p className="text-lg font-semibold text-slate-700">
-              Your analysis will appear here.
-            </p>
-            <p className="mt-2 text-sm text-slate-500">
-              Enter a client request above and click Analyse Request.
+          <div className="rounded-2xl border border-dashed border-[#294338] bg-[#142720]/50 px-6 py-16 text-center">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#668B78]/30 bg-[#668B78]/10 text-3xl text-[#B8D9C5]">
+              ✧
+            </div>
+            <h3 className="text-xl font-bold text-[#E9E5D8]">
+              Your project intelligence starts here.
+            </h3>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#A8B6AC]">
+              Submit a client request to discover confirmed requirements,
+              unclear details, missing information and actionable next steps.
             </p>
           </div>
         )}
 
+        {/* Footer */}
+        <footer className="border-t border-[#294338] py-6 text-center">
+          <p className="text-xs text-[#A8B6AC]">
+            BriefReady · AI-powered Project Clarification Assistant
+          </p>
+        </footer>
       </main>
     </div>
   )

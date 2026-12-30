@@ -9,3 +9,6 @@
 # Python generated files
 **/__pycache__/
 *.py[cod]
+# Frontend dependencies and build output
+node_modules/
+dist/

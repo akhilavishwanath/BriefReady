@@ -5,9 +5,84 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: dark;
+
+  --bg: #0C1915;
+  --panel: #142720;
+  --panel-light: #1B342A;
+  --border: #294338;
+
+  --emerald: #668B78;
+  --sage: #B8D9C5;
+  --champagne: #D7B98E;
+
+  --ivory: #E9E5D8;
+  --muted: #A8B6AC;
+}
+
 body {
   margin: 0;
   font-family: Inter, Arial, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
+  background: var(--bg);
+  color: var(--ivory);
+}
+
+/* Main background */
+[class*="bg-[#080F20]"] {
+  background-color: var(--bg) !important;
+}
+
+/* Dark panels */
+[class*="bg-indigo-"],
+[class*="bg-blue-"],
+[class*="bg-slate-"] {
+  background-color: var(--panel) !important;
+}
+
+/* Emerald accents */
+[class*="bg-emerald-"] {
+  background-color: var(--panel-light) !important;
+}
+
+[class*="text-emerald-"] {
+  color: var(--sage) !important;
+}
+
+[class*="border-emerald-"] {
+  border-color: var(--emerald) !important;
+}
+
+/* Champagne accents */
+[class*="bg-amber-"] {
+  background-color: #3A3021 !important;
+}
+
+[class*="text-amber-"] {
+  color: var(--champagne) !important;
+}
+
+[class*="border-amber-"] {
+  border-color: #786344 !important;
+}
+
+/* Secondary text */
+[class*="text-slate-"] {
+  color: var(--muted) !important;
+}
+
+/* Borders */
+[class*="border-slate-"],
+[class*="border-indigo-"],
+[class*="border-blue-"] {
+  border-color: var(--border) !important;
+}
+
+/* Teal accents */
+[class*="text-teal-"] {
+  color: #8BC9B5 !important;
+}
+
+[class*="border-teal-"] {
+  border-color: #416B59 !important;
 }
