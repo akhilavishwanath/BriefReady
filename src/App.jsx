@@ -108,38 +108,55 @@ function getQuestionPriority(question) {
 
 function App() {
   const [request, setRequest] = useState('')
+  const [submittedRequest, setSubmittedRequest] = useState('')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [brief, setBrief] = useState('')
   const [checked, setChecked] = useState([])
 
+  const sampleRequests = [
+    {
+      title: 'Vague Website',
+      text: 'I need a modern, attractive and user-friendly website for my business. It should be professional, fast and have a beautiful design.',
+    },
+    {
+      title: 'E-commerce Website',
+      text: 'I need an e-commerce website for college students. It should include product listings, shopping cart, online payments and order tracking. Use React and Tailwind CSS. Budget is ₹50,000 and deadline is 30 days.',
+    },
+    {
+      title: 'Contradictory Request',
+      text: 'I need a bakery website with online ordering and payment. However, the website must not accept online orders or payments. Use React and Tailwind CSS.',
+    },
+  ]
+
   async function handleAnalyse() {
-  const cleanedRequest = request.trim()
+    const cleanedRequest = request.trim()
 
-  if (!cleanedRequest) {
-    setError('Please enter a client project request first.')
-    return
-  }
+    if (!cleanedRequest) {
+      setError('Please enter a client project request first.')
+      return
+    }
 
-  if (cleanedRequest.length < 20) {
-    setError('Please enter at least 20 characters.')
-    return
-  }
+    if (cleanedRequest.length < 20) {
+      setError('Please enter at least 20 characters.')
+      return
+    }
 
-  if (cleanedRequest.length > 10000) {
-    setError('Request cannot exceed 10,000 characters.')
-    return
-  }
+    if (cleanedRequest.length > 10000) {
+      setError('Request cannot exceed 10,000 characters.')
+      return
+    }
 
-  setError('')
-  setLoading(true)
-  setResult(null)
-  setBrief('')
-  setChecked([])
+    setError('')
+    setSubmittedRequest(cleanedRequest)
+    setLoading(true)
+    setResult(null)
+    setBrief('')
+    setChecked([])
 
     try {
-      const data = await analyseClientRequest(request)
+      const data = await analyseClientRequest(cleanedRequest)
       setResult(data)
       setBrief(data.brief || '')
     } catch (err) {
@@ -282,27 +299,75 @@ function App() {
                 Paste the original client message below.
               </p>
             </div>
+
             <span className="rounded-lg border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-3 py-2 text-xs font-semibold text-[#D7B98E]">
               STEP 01
             </span>
           </div>
 
+          {/* AI processing disclosure */}
+          <p className="mb-4 rounded-lg border border-[#D7B98E]/20 bg-[#D7B98E]/5 p-3 text-xs leading-6 text-[#A8B6AC]">
+            Your request is sent to Google Gemini for AI-powered analysis.
+            Avoid entering sensitive or confidential information.
+          </p>
+
+          {/* Sample requests */}
+          <div className="mb-4">
+            <p className="mb-2 text-xs font-semibold text-[#A8B6AC]">
+              Try a sample request:
+            </p>
+
+            <div className="flex flex-wrap gap-2">
+              {sampleRequests.map(sample => (
+                <button
+                  key={sample.title}
+                  type="button"
+                  onClick={() => {
+                    setRequest(sample.text)
+                    setSubmittedRequest('')
+                    setError('')
+                    setResult(null)
+                    setBrief('')
+                    setChecked([])
+                  }}
+                  className="rounded-lg border border-[#668B78]/40 bg-[#668B78]/10 px-3 py-2 text-xs font-semibold text-[#B8D9C5] transition hover:bg-[#668B78]/20"
+                >
+                  {sample.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <textarea
-             value={request}
-              onChange={e => {
-               setRequest(e.target.value)
-               setError('')
+            value={request}
+            onChange={e => {
+              setRequest(e.target.value)
+              setError('')
             }}
-           maxLength={10000}
-           placeholder="Example: I need an e-commerce website for college students..."
+            maxLength={10000}
+            placeholder="Example: I need an e-commerce website for college students..."
             className="min-h-44 w-full resize-y rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition placeholder:text-[#718078] focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
           />
 
           <div className="mt-2 flex justify-between text-xs text-[#A8B6AC]">
-          <span>Minimum 20 characters required</span>
-          <span>{request.length}/10,000</span>
+            <span>Minimum 20 characters required</span>
+            <span>{request.length}/10,000</span>
           </div>
-          </section>
+
+          {error && (
+            <p className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-300">
+              {error}
+            </p>
+          )}
+
+          <button
+            onClick={handleAnalyse}
+            disabled={loading}
+            className="mt-5 w-full rounded-xl bg-[#668B78] px-6 py-4 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? 'Analysing...' : 'Analyse Project Request →'}
+          </button>
+        </section>
 
         {/* Loading */}
         {loading && (
@@ -320,6 +385,27 @@ function App() {
         {/* Results */}
         {result && !loading && (
           <div className="space-y-7">
+
+            {/* Side-by-side request and analysis overview */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5">
+                <h3 className="mb-3 text-lg font-bold text-[#E9E5D8]">
+                  Original Client Request
+                </h3>
+                <p className="whitespace-pre-wrap break-words text-sm leading-7 text-[#B8C5BB]">
+                  {submittedRequest}
+                </p>
+              </section>
+
+              <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5">
+                <h3 className="mb-3 text-lg font-bold text-[#E9E5D8]">
+                  BriefReady Analysis
+                </h3>
+                <p className="text-sm leading-7 text-[#B8C5BB]">
+                  Review the confirmed, unclear, and missing requirements below.
+                </p>
+              </section>
+            </div>
 
             {/* Summary */}
             <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-6">
@@ -727,7 +813,7 @@ function App() {
         )}
 
         {/* Empty state */}
-        {!result && !loading && (
+        {!result && !loading && !error && (
           <div className="rounded-2xl border border-dashed border-[#294338] bg-[#142720]/50 px-6 py-16 text-center">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#668B78]/30 bg-[#668B78]/10 text-3xl text-[#B8D9C5]">
               ✧
