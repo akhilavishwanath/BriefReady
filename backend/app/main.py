@@ -25,10 +25,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+  allow_origins=[
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://brief-ready-pearl-omega.vercel.app",
+],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -193,95 +194,171 @@ def clean_clarification_questions(questions, description=""):
             for name, keywords in question_categories.items()
             if any(keyword in normalized for keyword in keywords)
         ]
-
-        # Ignore questions about information already mentioned.
+                # Ignore questions about information already mentioned.
         # Exception: vague information still needs clarification.
         if any(
             supplied_categories.get(category, False)
-            and category not in {"deadline", "design", "features",
-                                 "performance", "usability"}
+            and category not in {
+                "deadline",
+                "design",
+                "features",
+                "performance",
+                "usability",
+            }
             for category in categories
         ):
             continue
 
         # Keep only one question per category.
-        if any(category in seen_categories for category in categories):
+        if any(
+            category in seen_categories
+            for category in categories
+        ):
             continue
 
         seen_questions.add(normalized)
         seen_categories.update(categories)
-
         cleaned.append(question)
 
     return cleaned
 
 
-
-
 @app.post("/analyze", response_model=AnalyzeResponse)
 def analyze_request(request: AnalyzeRequest):
 
-    description = request.project_description
+    description = request.project_description.strip()
+
+    if not description:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a project description.",
+        )
 
     try:
         # Step 1: Get AI-powered analysis.
         ai_result = analyze_with_ai(description)
 
-    except Exception as error:
-        logging.exception("Gemini AI analysis failed")
+        if not isinstance(ai_result, dict):
+            raise ValueError("Invalid AI response format")
+
+        required_fields = [
+            "confirmed",
+            "unclear",
+            "deliverables",
+            "clarification_questions",
+        ]
+
+        for field in required_fields:
+            if not isinstance(ai_result.get(field), list):
+                raise ValueError(f"Invalid AI response field: {field}")
+
+        # Step 2: Verify AI-generated quotes.
+        confirmed = verify_quotes(
+            description,
+            ai_result["confirmed"],
+        )
+
+        unclear = verify_quotes(
+            description,
+            ai_result["unclear"],
+        )
+
+        # Step 3: Detect vague terms.
+        vague_terms = detect_vague_terms(description)
+
+        # Step 4: Detect missing information.
+        missing = detect_missing_information(description)
+
+        # Step 5: Generate rule-based questions.
+        rule_questions = generate_clarification_questions(
+            missing,
+            vague_terms,
+        )
+
+        # Step 6: Combine and clean questions.
+        all_questions = (
+            ai_result["clarification_questions"]
+            + rule_questions
+        )
+
+        clarification_questions = clean_clarification_questions(
+            all_questions,
+            description,
+        )
+
+        # Step 7: Combine deliverables.
+        rule_deliverables = generate_deliverables(description)
+
+        deliverables = list(dict.fromkeys(
+            item
+            for item in ai_result["deliverables"] + rule_deliverables
+            if isinstance(item, str) and item.strip()
+        ))
+
+        # Step 8: Detect platform contradictions.
+        description_lower = description.lower()
+
+        mentions_android = "android" in description_lower
+        mentions_ios = "ios" in description_lower
+
+        has_platform_conflict = (
+            mentions_android
+            and mentions_ios
+            and any(
+                phrase in description_lower
+                for phrase in [
+                    "only android",
+                    "android only",
+                    "only for android",
+                    "only on android",
+                    "android devices only",
+                    "only ios",
+                    "ios only",
+                    "only for ios",
+                    "only on ios",
+                    "ios devices only",
+                ]
+            )
+        )
+
+        if has_platform_conflict:
+            platform_terms = [
+                "android",
+                "ios",
+                "apk",
+                "ipa",
+                "installation file",
+            ]
+
+            deliverables = [
+                item for item in deliverables
+                if not any(
+                    term in item.lower()
+                    for term in platform_terms
+                )
+            ]
+
+            deliverables.append(
+                "Confirm the supported mobile platforms before preparing platform-specific deliverables"
+            )
+
+        # Step 9: Return validated response.
+        return {
+            "confirmed": confirmed,
+            "unclear": unclear,
+            "missing": missing,
+            "vague_terms": vague_terms,
+            "deliverables": deliverables,
+            "clarification_questions": clarification_questions,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        logging.exception("BriefReady analysis failed")
 
         raise HTTPException(
             status_code=502,
-            detail="AI analysis failed. Please try again.",
-        ) from error
-
-    # Step 2: Verify AI-generated quotes.
-    confirmed = verify_quotes(
-        description,
-        ai_result["confirmed"],
-    )
-
-    unclear = verify_quotes(
-        description,
-        ai_result["unclear"],
-    )
-
-    # Step 3: Detect vague terms using Python.
-    vague_terms = detect_vague_terms(description)
-
-    # Step 4: Detect missing information using Python.
-    missing = detect_missing_information(description)
-
-    # Step 5: Generate rule-based clarification questions.
-    rule_questions = generate_clarification_questions(
-        missing,
-        vague_terms,
-    )
-
-    # Step 6: Combine AI and rule-based questions.
-    all_questions = (
-        ai_result["clarification_questions"]
-        + rule_questions
-    )
-
-    clarification_questions = clean_clarification_questions(
-        all_questions,
-        description,
-    )
-
-    # Step 7: Combine AI and rule-based deliverables.
-    rule_deliverables = generate_deliverables(description)
-
-    deliverables = list(dict.fromkeys(
-        ai_result["deliverables"] + rule_deliverables
-    ))
-
-    # Step 8: Return validated response.
-    return {
-        "confirmed": confirmed,
-        "unclear": unclear,
-        "missing": missing,
-        "vague_terms": vague_terms,
-        "deliverables": deliverables,
-        "clarification_questions": clarification_questions,
-    }
+            detail="Unable to analyse this request. Please try again.",
+        )
