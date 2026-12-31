@@ -21,7 +21,9 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-MODEL_NAME = "gemini-3.5-flash-lite"
+# Primary and backup Gemini models
+MODEL_NAME = "gemini-3.8-flash"
+FALLBACK_MODEL = "gemini-3.5-flash-lite"
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +32,9 @@ def clean_text_list(items):
     """Keep valid, non-empty, unique strings."""
     cleaned = []
     seen = set()
+
+    if not isinstance(items, list):
+        return cleaned
 
     for item in items:
         if not isinstance(item, str):
@@ -54,6 +59,9 @@ def validate_requirements(description, items):
     validated = []
     seen = set()
 
+    if not isinstance(items, list):
+        return validated
+
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -70,7 +78,6 @@ def validate_requirements(description, items):
         if not text or not quote:
             continue
 
-        # Zero-assumption guardrail:
         # Evidence must appear exactly in the original request.
         if quote not in description:
             logger.warning("Discarded unsupported AI evidence quote.")
@@ -81,7 +88,7 @@ def validate_requirements(description, items):
         if key not in seen:
             validated.append({
                 "text": text,
-                "quote": quote
+                "quote": quote,
             })
             seen.add(key)
 
@@ -263,54 +270,94 @@ Return valid JSON only in this exact structure:
 }}
 """
 
-    try:
-        response = None
+    # Try the primary model, then the backup model.
+    models_to_try = [
+        MODEL_NAME,
+        FALLBACK_MODEL
+    ]
 
-        for attempt in range(3):
+    result = None
+    last_error = None
+
+    for model_name in models_to_try:
+
+        for attempt in range(2):
+
             try:
+                logger.info(
+                    "Calling Gemini model %s, attempt %s/2",
+                    model_name,
+                    attempt + 1
+                )
+
                 response = client.models.generate_content(
-                    model=MODEL_NAME,
+                    model=model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
                         temperature=0.1
                     )
                 )
+
+                if response is None or not response.text:
+                    raise RuntimeError(
+                        "Gemini returned an empty response"
+                    )
+
+                result = json.loads(response.text)
+
+                logger.info(
+                    "Gemini analysis succeeded using %s",
+                    model_name
+                )
+
+                break
+
+            except json.JSONDecodeError as error:
+                logger.exception(
+                    "Gemini returned invalid JSON using %s",
+                    model_name
+                )
+                last_error = error
                 break
 
             except Exception as error:
+                last_error = error
                 status_code = getattr(error, "status_code", None)
 
-                if status_code == 503 and attempt < 2:
-                    wait_time = 2 ** (attempt + 1)
+                logger.warning(
+                    "Gemini model %s failed with status %s: %s",
+                    model_name,
+                    status_code,
+                    error
+                )
 
-                    logger.warning(
-                        "Gemini temporarily unavailable. "
-                        "Retrying in %s seconds (attempt %s/3).",
-                        wait_time,
-                        attempt + 2
-                    )
+                # Retry temporary service or rate-limit errors.
+                if status_code in (429, 500, 502, 503, 504):
+                    if attempt == 0:
+                        time.sleep(2)
+                        continue
 
-                    time.sleep(wait_time)
-                    continue
+                # Move to the next model.
+                break
 
-                raise
+        if result is not None:
+            break
 
-        if response is None or not response.text:
-            raise RuntimeError("Gemini returned an empty response")
-
-        result = json.loads(response.text)
-
-    except json.JSONDecodeError as error:
-        logger.exception("Gemini returned invalid JSON")
-        raise RuntimeError("Gemini returned invalid JSON") from error
-
-    except Exception:
-        logger.exception("Gemini API request failed")
-        raise
+    if result is None:
+        logger.exception(
+            "All configured Gemini models failed",
+            exc_info=last_error
+        )
+        raise RuntimeError(
+            "Gemini analysis is temporarily unavailable. "
+            "Please try again shortly."
+        ) from last_error
 
     if not isinstance(result, dict):
-        raise RuntimeError("Gemini response must be a JSON object")
+        raise RuntimeError(
+            "Gemini response must be a JSON object"
+        )
 
     required_fields = [
         "confirmed",
@@ -335,7 +382,9 @@ Return valid JSON only in this exact structure:
         result["unclear"]
     )
 
-    deliverables = clean_text_list(result["deliverables"])
+    deliverables = clean_text_list(
+        result["deliverables"]
+    )
 
     questions = clean_text_list(
         result["clarification_questions"]
