@@ -4,13 +4,13 @@ import { analyseRequest as analyseClientRequest } from './services/analysisApi'
 
 function Section({ title, subtitle, children, icon = '✦' }) {
   return (
-    <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5 shadow-xl shadow-black/10 backdrop-blur-xl">
+    <section className="min-w-0 rounded-2xl border border-[#294338] bg-[#142720]/90 p-4 shadow-xl shadow-black/10 backdrop-blur-xl sm:p-5">
       <div className="mb-5 flex items-start gap-3">
         <span className="text-xl text-[#D7B98E]">{icon}</span>
-        <div>
+        <div className="min-w-0">
           <h2 className="font-bold text-[#E9E5D8]">{title}</h2>
           {subtitle && (
-            <p className="mt-1 text-xs text-[#A8B6AC]">{subtitle}</p>
+            <p className="mt-1 text-xs leading-5 text-[#A8B6AC]">{subtitle}</p>
           )}
         </div>
       </div>
@@ -25,13 +25,13 @@ function RequirementCard({ item, type }) {
     : 'border-[#D7B98E]/30 bg-[#D7B98E]/5'
 
   return (
-    <details className={`group rounded-xl border p-4 ${style}`}>
+    <details className={`group min-w-0 rounded-xl border p-4 ${style}`}>
       <summary className="cursor-pointer list-none">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold leading-relaxed text-[#E9E5D8]">
+          <p className="min-w-0 break-words text-sm font-semibold leading-relaxed text-[#E9E5D8]">
             {item.title}
           </p>
-          <span className="text-xs text-[#A8B6AC] transition group-open:rotate-180">
+          <span className="shrink-0 text-xs text-[#A8B6AC] transition group-open:rotate-180">
             ▼
           </span>
         </div>
@@ -40,9 +40,9 @@ function RequirementCard({ item, type }) {
         </p>
       </summary>
 
-      <div className="mt-3 rounded-lg border border-[#294338] bg-[#0C1915] p-3">
+      <div className="mt-3 min-w-0 rounded-lg border border-[#294338] bg-[#0C1915] p-3">
         <p className="text-xs text-[#A8B6AC]">Original client quote</p>
-        <p className="mt-2 text-sm italic text-[#E9E5D8]">
+        <p className="mt-2 break-words text-sm italic text-[#E9E5D8]">
           "{item.quote || 'No supporting quote available.'}"
         </p>
       </div>
@@ -64,7 +64,7 @@ function FlowNode({ number, title, description, status, accent = 'sage' }) {
       }
 
   return (
-    <div className={`flex min-h-36 flex-col rounded-2xl border ${colors.border} bg-[#142720]/90 p-4 transition hover:-translate-y-1 hover:bg-[#1B342A]`}>
+    <div className={`flex min-h-36 min-w-0 flex-col rounded-2xl border ${colors.border} bg-[#142720]/90 p-4 transition hover:-translate-y-1 hover:bg-[#1B342A]`}>
       <div className="mb-3 flex items-center justify-between">
         <span className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold ${colors.icon}`}>
           {number}
@@ -232,7 +232,7 @@ function App() {
     : 0
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#0C1915] text-[#E9E5D8]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0C1915] text-[#E9E5D8]">
 
       {/* Background */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -243,39 +243,39 @@ function App() {
 
       {/* Header */}
       <header className="relative border-b border-[#294338] bg-[#0C1915]/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#668B78] to-[#294338] text-xl font-black text-white shadow-lg">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#668B78] to-[#294338] text-xl font-black text-white shadow-lg sm:h-11 sm:w-11">
               B
             </div>
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#E9E5D8]">
+            <div className="min-w-0">
+              <h1 className="text-xl font-extrabold tracking-tight text-[#E9E5D8] sm:text-2xl">
                 BriefReady
               </h1>
-              <p className="text-xs text-[#A8B6AC]">
+              <p className="text-[10px] text-[#A8B6AC] sm:text-xs">
                 Intelligent Project Planning Workspace
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-[#668B78]/30 bg-[#668B78]/10 px-4 py-2">
-            <span className="h-2 w-2 rounded-full bg-[#B8D9C5]" />
-            <span className="text-xs font-semibold text-[#B8D9C5]">
+          <div className="flex items-center gap-2 rounded-full border border-[#668B78]/30 bg-[#668B78]/10 px-3 py-2 sm:px-4">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#B8D9C5]" />
+            <span className="text-[10px] font-semibold text-[#B8D9C5] sm:text-xs">
               AI Workspace
             </span>
           </div>
         </div>
       </header>
 
-      <main className="relative mx-auto max-w-7xl space-y-8 px-5 py-10">
+      <main className="relative mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-5 sm:py-10">
 
         {/* Introduction */}
         <div className="max-w-3xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#D7B98E]">
+          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D7B98E] sm:text-xs sm:tracking-[0.25em]">
             AI-powered requirement intelligence
           </p>
 
-          <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-[#E9E5D8] md:text-4xl">
+          <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-[#E9E5D8] sm:text-3xl md:text-4xl">
             From unclear ideas to
             <span className="bg-gradient-to-r from-[#B8D9C5] to-[#D7B98E] bg-clip-text text-transparent">
               {' '}clear project plans.
@@ -289,10 +289,10 @@ function App() {
         </div>
 
         {/* Request input */}
-        <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-6 shadow-2xl md:p-8">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-bold text-[#E9E5D8]">
+        <section className="min-w-0 rounded-2xl border border-[#294338] bg-[#142720]/90 p-4 shadow-2xl sm:p-6 md:p-8">
+          <div className="mb-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-[#E9E5D8] sm:text-lg">
                 Client Project Request
               </h3>
               <p className="mt-1 text-xs text-[#A8B6AC]">
@@ -300,12 +300,11 @@ function App() {
               </p>
             </div>
 
-            <span className="rounded-lg border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-3 py-2 text-xs font-semibold text-[#D7B98E]">
+            <span className="shrink-0 rounded-lg border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-2 py-2 text-[10px] font-semibold text-[#D7B98E] sm:px-3 sm:text-xs">
               STEP 01
             </span>
           </div>
 
-          {/* AI processing disclosure */}
           <p className="mb-4 rounded-lg border border-[#D7B98E]/20 bg-[#D7B98E]/5 p-3 text-xs leading-6 text-[#A8B6AC]">
             Your request is sent to Google Gemini for AI-powered analysis.
             Avoid entering sensitive or confidential information.
@@ -346,16 +345,16 @@ function App() {
             }}
             maxLength={10000}
             placeholder="Example: I need an e-commerce website for college students..."
-            className="min-h-44 w-full resize-y rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition placeholder:text-[#718078] focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
+            className="min-h-40 w-full resize-y rounded-xl border border-[#294338] bg-[#0C1915] p-3 text-sm leading-7 text-[#E9E5D8] outline-none transition placeholder:text-[#718078] focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10 sm:min-h-44 sm:p-5"
           />
 
-          <div className="mt-2 flex justify-between text-xs text-[#A8B6AC]">
+          <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[#A8B6AC]">
             <span>Minimum 20 characters required</span>
             <span>{request.length}/10,000</span>
           </div>
 
           {error && (
-            <p className="mt-3 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-300">
+            <p className="mt-3 break-words rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-300">
               {error}
             </p>
           )}
@@ -384,11 +383,13 @@ function App() {
 
         {/* Results */}
         {result && !loading && (
-          <div className="space-y-7">
+          <div className="min-w-0 space-y-7">
 
-            {/* Side-by-side request and analysis overview */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5">
+            {/* Side-by-side request and analysis */}
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+
+              {/* Left: Original request */}
+              <section className="min-w-0 rounded-2xl border border-[#294338] bg-[#142720]/90 p-4 sm:p-5">
                 <h3 className="mb-3 text-lg font-bold text-[#E9E5D8]">
                   Original Client Request
                 </h3>
@@ -397,18 +398,49 @@ function App() {
                 </p>
               </section>
 
-              <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-5">
+              {/* Right: Actual analysis counts */}
+              <section className="min-w-0 rounded-2xl border border-[#294338] bg-[#142720]/90 p-4 sm:p-5">
                 <h3 className="mb-3 text-lg font-bold text-[#E9E5D8]">
                   BriefReady Analysis
                 </h3>
-                <p className="text-sm leading-7 text-[#B8C5BB]">
-                  Review the confirmed, unclear, and missing requirements below.
+
+                <p className="mb-5 text-sm leading-7 text-[#B8C5BB]">
+                  AI-identified requirements from the submitted client request.
                 </p>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="min-w-0 rounded-xl border border-[#668B78]/30 bg-[#0C1915]/70 p-2 sm:p-3">
+                    <p className="text-xl font-bold text-[#B8D9C5] sm:text-2xl">
+                      {confirmedCount}
+                    </p>
+                    <p className="mt-1 break-words text-[10px] text-[#A8B6AC] sm:text-xs">
+                      Confirmed
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 rounded-xl border border-[#D7B98E]/30 bg-[#0C1915]/70 p-2 sm:p-3">
+                    <p className="text-xl font-bold text-[#D7B98E] sm:text-2xl">
+                      {unclearCount}
+                    </p>
+                    <p className="mt-1 break-words text-[10px] text-[#A8B6AC] sm:text-xs">
+                      Unclear
+                    </p>
+                  </div>
+
+                  <div className="min-w-0 rounded-xl border border-rose-400/30 bg-[#0C1915]/70 p-2 sm:p-3">
+                    <p className="text-xl font-bold text-rose-300 sm:text-2xl">
+                      {missingCount}
+                    </p>
+                    <p className="mt-1 break-words text-[10px] text-[#A8B6AC] sm:text-xs">
+                      Missing
+                    </p>
+                  </div>
+                </div>
               </section>
             </div>
 
             {/* Summary */}
-            <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-6">
+            <section className="rounded-2xl border border-[#294338] bg-[#142720]/90 p-4 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-widest text-[#D7B98E]">
                 Analysis overview
               </p>
@@ -416,7 +448,7 @@ function App() {
                 Your requirement snapshot
               </h3>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   {
                     count: confirmedCount,
@@ -442,7 +474,7 @@ function App() {
                 ].map(item => (
                   <div
                     key={item.title}
-                    className={`rounded-xl border ${item.border} bg-[#0C1915]/70 p-5`}
+                    className={`rounded-xl border ${item.border} bg-[#0C1915]/70 p-4 sm:p-5`}
                   >
                     <p className={`text-3xl font-extrabold ${item.color}`}>
                       {item.count}
@@ -464,7 +496,7 @@ function App() {
               subtitle="How much of the initial requirement information is confirmed?"
               icon="◈"
             >
-              <div className="flex flex-wrap items-center justify-between gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-4xl font-extrabold text-[#B8D9C5]">
                     {readiness}%
@@ -473,7 +505,7 @@ function App() {
                     Requirement completeness
                   </p>
                 </div>
-                <span className="rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-4 py-2 text-xs font-semibold text-[#D7B98E]">
+                <span className="rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-3 py-2 text-center text-xs font-semibold text-[#D7B98E] sm:px-4">
                   {readiness >= 80
                     ? 'High completeness'
                     : readiness >= 50
@@ -506,7 +538,7 @@ function App() {
                 <p className="text-sm font-semibold text-[#E9E5D8]">
                   Analysis workflow
                 </p>
-                <p className="mt-1 text-xs text-[#A8B6AC]">
+                <p className="mt-1 text-xs leading-5 text-[#A8B6AC]">
                   Initial analysis has been completed. Client clarification may still be required.
                 </p>
               </div>
@@ -579,7 +611,7 @@ function App() {
             </Section>
 
             {/* Requirement cards */}
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
               <Section
                 title="Confirmed Requirements"
                 subtitle="Explicitly mentioned by the client"
@@ -634,10 +666,10 @@ function App() {
                     result.missing.map((item, index) => (
                       <div
                         key={index}
-                        className="flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/5 p-3"
+                        className="flex min-w-0 items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/5 p-3"
                       >
-                        <span className="mt-0.5 text-rose-300">●</span>
-                        <p className="text-sm text-[#E9E5D8]">{item}</p>
+                        <span className="mt-0.5 shrink-0 text-rose-300">●</span>
+                        <p className="break-words text-sm text-[#E9E5D8]">{item}</p>
                       </div>
                     ))
                   ) : (
@@ -660,7 +692,7 @@ function App() {
                   {result.vague.map((item, index) => (
                     <span
                       key={index}
-                      className="rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-4 py-2 text-xs font-semibold text-[#D7B98E]"
+                      className="max-w-full break-words rounded-full border border-[#D7B98E]/30 bg-[#D7B98E]/10 px-4 py-2 text-xs font-semibold text-[#D7B98E]"
                     >
                       {item}
                     </span>
@@ -688,13 +720,13 @@ function App() {
                     return (
                       <div
                         key={index}
-                        className="flex gap-4 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-4"
+                        className="flex min-w-0 gap-3 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-3 sm:gap-4 sm:p-4"
                       >
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#D7B98E]/10 text-xs font-bold text-[#D7B98E]">
                           {String(index + 1).padStart(2, '0')}
                         </span>
 
-                        <div className="flex-1">
+                        <div className="min-w-0 flex-1">
                           <div className="mb-2">
                             <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
                               critical
@@ -704,7 +736,7 @@ function App() {
                               {priority}
                             </span>
                           </div>
-                          <p className="text-sm leading-6 text-[#E9E5D8]">
+                          <p className="break-words text-sm leading-6 text-[#E9E5D8]">
                             {question}
                           </p>
                         </div>
@@ -729,14 +761,14 @@ function App() {
                 value={brief}
                 onChange={e => setBrief(e.target.value)}
                 placeholder="Your generated project brief will appear here..."
-                className="min-h-64 w-full rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
+                className="min-h-64 w-full rounded-xl border border-[#294338] bg-[#0C1915] p-3 text-sm leading-7 text-[#E9E5D8] outline-none transition focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10 sm:p-5"
               />
 
-              <div className="mt-4 flex flex-wrap gap-3">
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <button
                   onClick={copyBrief}
                   disabled={!brief.trim()}
-                  className="rounded-xl bg-[#668B78] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40"
+                  className="w-full rounded-xl bg-[#668B78] px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40 sm:w-auto"
                 >
                   Copy Brief
                 </button>
@@ -744,7 +776,7 @@ function App() {
                 <button
                   onClick={() => downloadBrief('txt')}
                   disabled={!brief.trim()}
-                  className="rounded-xl border border-[#668B78]/40 bg-[#668B78]/10 px-5 py-3 text-sm font-bold text-[#B8D9C5] transition hover:bg-[#668B78]/20 disabled:opacity-40"
+                  className="w-full rounded-xl border border-[#668B78]/40 bg-[#668B78]/10 px-5 py-3 text-sm font-bold text-[#B8D9C5] transition hover:bg-[#668B78]/20 disabled:opacity-40 sm:w-auto"
                 >
                   Download TXT ↓
                 </button>
@@ -752,7 +784,7 @@ function App() {
                 <button
                   onClick={() => downloadBrief('md')}
                   disabled={!brief.trim()}
-                  className="rounded-xl border border-[#D7B98E]/40 bg-[#D7B98E]/10 px-5 py-3 text-sm font-bold text-[#D7B98E] transition hover:bg-[#D7B98E]/20 disabled:opacity-40"
+                  className="w-full rounded-xl border border-[#D7B98E]/40 bg-[#D7B98E]/10 px-5 py-3 text-sm font-bold text-[#D7B98E] transition hover:bg-[#D7B98E]/20 disabled:opacity-40 sm:w-auto"
                 >
                   Export Markdown ↓
                 </button>
@@ -785,16 +817,16 @@ function App() {
                 {result.deliverables?.map((item, index) => (
                   <label
                     key={index}
-                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-4 transition hover:border-[#668B78]/40"
+                    className="flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border border-[#294338] bg-[#0C1915]/70 p-3 transition hover:border-[#668B78]/40 sm:p-4"
                   >
                     <input
                       type="checkbox"
                       checked={checked.includes(item)}
                       onChange={() => toggleDeliverable(item)}
-                      className="mt-1 h-4 w-4 accent-[#668B78]"
+                      className="mt-1 h-4 w-4 shrink-0 accent-[#668B78]"
                     />
 
-                    <span className={`text-sm leading-6 ${
+                    <span className={`min-w-0 break-words text-sm leading-6 ${
                       checked.includes(item)
                         ? 'text-[#718078] line-through'
                         : 'text-[#E9E5D8]'
@@ -814,11 +846,11 @@ function App() {
 
         {/* Empty state */}
         {!result && !loading && !error && (
-          <div className="rounded-2xl border border-dashed border-[#294338] bg-[#142720]/50 px-6 py-16 text-center">
+          <div className="rounded-2xl border border-dashed border-[#294338] bg-[#142720]/50 px-4 py-12 text-center sm:px-6 sm:py-16">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#668B78]/30 bg-[#668B78]/10 text-3xl text-[#B8D9C5]">
               ✧
             </div>
-            <h3 className="text-xl font-bold text-[#E9E5D8]">
+            <h3 className="text-lg font-bold text-[#E9E5D8] sm:text-xl">
               Your project intelligence starts here.
             </h3>
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#A8B6AC]">
@@ -829,7 +861,7 @@ function App() {
         )}
 
         {/* Footer */}
-        <footer className="border-t border-[#294338] py-6 text-center">
+        <footer className="border-t border-[#294338] px-2 py-6 text-center">
           <p className="text-xs text-[#A8B6AC]">
             BriefReady · AI-powered Project Clarification Assistant
           </p>
