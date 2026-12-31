@@ -121,8 +121,8 @@ def clean_clarification_questions(questions, description=""):
 
         "deadline": [
             "deadline", "timeline", "timeframe",
-            "completion date", "finish by", "delivery date",
-            "delivery schedule", "launch date"
+            "completion date", "completed", "finish by",
+            "delivery date", "delivery schedule", "launch date"
         ],
 
         "design": [
