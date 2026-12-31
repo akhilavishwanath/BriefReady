@@ -18,7 +18,11 @@ VAGUE_TERMS = {
     "etc": "The complete list of requirements is not specified.",
     "good design": "The expected design style and visual standards are unclear.",
     "responsive": "The supported screen sizes and devices are not specified.",
-    "scalable": "The expected growth and scalability requirements are not defined."
+    "scalable": "The expected growth and scalability requirements are not defined.",
+    "as soon as possible": "The exact project completion date or deadline needs clarification.",
+    "urgent": "The required completion date and urgency level are not defined.",
+    "immediately": "The exact expected start or completion date needs clarification.",
+    "quick": "The expected completion timeline or performance requirement is not clearly defined.",
 }
 
 
@@ -248,7 +252,11 @@ def generate_clarification_questions(missing: list, vague_terms: list):
         "etc": "Can you provide the complete list of required items?",
         "good design": "What design style and visual standards do you prefer?",
         "responsive": "Which devices and screen sizes must be supported?",
-        "scalable": "What level of future growth should the system support?"
+        "scalable": "What level of future growth should the system support?",
+        "as soon as possible": "What specific launch date or completion deadline do you require?",
+        "urgent": "What is the exact deadline for this project?",
+        "immediately": "When exactly should the project begin or be completed?",
+        "quick": "What specific timeline or performance target do you expect?",
     }
 
     questions = []

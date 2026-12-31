@@ -68,12 +68,10 @@ def clean_clarification_questions(questions, description=""):
         )),
 
         "deadline": bool(re.search(
-            r"\b(deadline|timeline|timeframe|"
-            r"within\s+\d+|by\s+\d{1,2}[/-]\d{1,2}|"
-            r"complete by|finish by|due date|"
-            r"as soon as possible|urgent|"
-            r"immediately|quickly)\b",
-            description_lower,
+             r"\b(deadline|timeline|timeframe|"
+             r"within\s+\d+|by\s+\d{1,2}[/-]\d{1,2}|"
+             r"complete by|finish by|due date)\b",
+             description_lower,
         )),
 
         "design": bool(re.search(
