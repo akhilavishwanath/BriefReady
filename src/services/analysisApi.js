@@ -3,46 +3,88 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 
 export async function analyseRequest(requestText) {
-  const response = await fetch(`${API_BASE_URL}/analyze`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      project_description: requestText,
-    }),
-  })
+  const cleanedText = requestText?.trim()
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
+  // Validate input before calling the backend.
+  if (!cleanedText) {
+    throw new Error('Please enter a project description.')
+  }
 
+  if (cleanedText.length < 20) {
+    throw new Error('Please enter at least 20 characters.')
+  }
+
+  if (cleanedText.length > 10000) {
+    throw new Error('Project description cannot exceed 10,000 characters.')
+  }
+
+  let response
+
+  try {
+    response = await fetch(`${API_BASE_URL}/analyze`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        project_description: cleanedText,
+      }),
+    })
+  } catch {
     throw new Error(
-      errorData.detail || `Analysis failed (${response.status})`
+      'Unable to connect to BriefReady. Please check your internet connection or try again later.'
     )
   }
 
-  const data = await response.json()
+  let data
 
-  const confirmed = (data.confirmed || []).map(item => ({
-    title: item.text,
-    quote: item.quote,
+  try {
+    data = await response.json()
+  } catch {
+    throw new Error('Invalid response received from the server.')
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === 'string'
+        ? data.detail
+        : `Analysis failed (${response.status}). Please try again.`
+    )
+  }
+
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !Array.isArray(data.confirmed) ||
+    !Array.isArray(data.unclear) ||
+    !Array.isArray(data.missing) ||
+    !Array.isArray(data.vague_terms) ||
+    !Array.isArray(data.clarification_questions) ||
+    !Array.isArray(data.deliverables)
+  ) {
+    throw new Error('The server returned incomplete analysis data.')
+  }
+
+  const confirmed = data.confirmed.map(item => ({
+    title: item.text || '',
+    quote: item.quote || '',
   }))
 
-  const unclear = (data.unclear || []).map(item => ({
-    title: item.text,
-    quote: item.quote,
+  const unclear = data.unclear.map(item => ({
+    title: item.text || '',
+    quote: item.quote || '',
   }))
 
-  const missing = data.missing || []
-  const vague = (data.vague_terms || []).map(item => item.term)
-  const questions = data.clarification_questions || []
-  const deliverables = data.deliverables || []
+  const missing = data.missing
+  const vague = data.vague_terms.map(item => item.term)
+  const questions = data.clarification_questions
+  const deliverables = data.deliverables
 
   const brief = [
     '# PROJECT BRIEF',
     '',
     '## ORIGINAL CLIENT REQUEST',
-    requestText,
+    cleanedText,
     '',
     '## CONFIRMED REQUIREMENTS',
     ...(confirmed.length

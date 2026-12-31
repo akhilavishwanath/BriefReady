@@ -115,16 +115,28 @@ function App() {
   const [checked, setChecked] = useState([])
 
   async function handleAnalyse() {
-    if (!request.trim()) {
-      setError('Please enter a client project request first.')
-      return
-    }
+  const cleanedRequest = request.trim()
 
-    setError('')
-    setLoading(true)
-    setResult(null)
-    setBrief('')
-    setChecked([])
+  if (!cleanedRequest) {
+    setError('Please enter a client project request first.')
+    return
+  }
+
+  if (cleanedRequest.length < 20) {
+    setError('Please enter at least 20 characters.')
+    return
+  }
+
+  if (cleanedRequest.length > 10000) {
+    setError('Request cannot exceed 10,000 characters.')
+    return
+  }
+
+  setError('')
+  setLoading(true)
+  setResult(null)
+  setBrief('')
+  setChecked([])
 
     try {
       const data = await analyseClientRequest(request)
@@ -276,32 +288,21 @@ function App() {
           </div>
 
           <textarea
-            value={request}
-            onChange={e => setRequest(e.target.value)}
-            placeholder="Example: I need an e-commerce website for college students..."
+             value={request}
+              onChange={e => {
+               setRequest(e.target.value)
+               setError('')
+            }}
+           maxLength={10000}
+           placeholder="Example: I need an e-commerce website for college students..."
             className="min-h-44 w-full resize-y rounded-xl border border-[#294338] bg-[#0C1915] p-5 text-sm leading-7 text-[#E9E5D8] outline-none transition placeholder:text-[#718078] focus:border-[#668B78] focus:ring-4 focus:ring-[#668B78]/10"
           />
 
-          {error && (
-            <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-300">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center gap-4">
-            <button
-              onClick={handleAnalyse}
-              disabled={loading}
-              className="rounded-xl bg-gradient-to-r from-[#668B78] to-[#294338] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? 'Analysing...' : '✦ Analyse Request'}
-            </button>
-
-            <span className="text-xs text-[#A8B6AC]">
-              Powered by Gemini AI
-            </span>
+          <div className="mt-2 flex justify-between text-xs text-[#A8B6AC]">
+          <span>Minimum 20 characters required</span>
+          <span>{request.length}/10,000</span>
           </div>
-        </section>
+          </section>
 
         {/* Loading */}
         {loading && (
