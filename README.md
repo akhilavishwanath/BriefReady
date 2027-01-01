@@ -1,57 +1,129 @@
-
 # BriefReady
 ### AI-Powered Project Clarification Assistant
 
 **From unclear ideas to clear project plans.**
 
-BriefReady is an AI-powered requirement intelligence workspace that transforms vague client requests into structured, actionable project briefs.
+<p align="center">
+  <a href="https://brief-ready-pearl-omega.vercel.app/"><strong>🚀 LIVE DEMO — TRY BRIEFREADY</strong></a>
+</p>
 
-It helps developers and project teams understand what clients actually need before development begins by identifying confirmed requirements, unclear statements, missing information, and questions that need clarification.
+<p align="center">
+  Transform ambiguous client requests into structured, actionable project briefs before development begins.
+</p>
 
 ---
 
-## Problem Statement
+## Overview
 
-Client project requests are often incomplete, ambiguous, or contradictory.
+BriefReady is an AI-powered requirement intelligence workspace designed to bridge the communication gap between clients and development teams.
 
-Starting development without understanding these requirements can lead to:
+Client requests are often vague, incomplete, or contradictory. BriefReady uses Google Gemini AI to analyse these requests, identify requirement gaps, highlight conflicting statements, and generate targeted clarification questions.
+
+Instead of allowing developers to make assumptions, BriefReady helps turn initial project ideas into clearer requirements and an editable project brief.
+
+**The goal: Better requirement understanding before development starts.**
+
+## 🔴 Problem Statement
+
+Software projects frequently begin with incomplete or poorly defined client requirements.
+
+This can result in:
+
 - Miscommunication between clients and developers.
-- Unclear project scope.
+- Unclear project scope and expectations.
+- Conflicting or misunderstood requirements.
 - Unexpected changes during development.
-- Delays and budget overruns.
-- Incorrect assumptions about expected functionality.
+- Delays, increased costs, and rework.
+- Difficulty identifying what information is still needed.
 
-## Our Solution
+Traditional requirement gathering often depends on manual review and repeated client discussions.
 
-BriefReady analyses the original client request and organises the information into a structured project-planning workspace.
+## 💡 Our Solution
 
-It uses Google Gemini AI to identify and classify requirements while preserving the client's original statements.
+BriefReady provides an AI-powered workspace that analyses the original client request and organises its information into meaningful requirement categories.
 
-## Key Features
+It combines Gemini-powered analysis with structured requirement processing to help users understand:
 
-- **AI-Powered Analysis:** Analyses client requests using Google Gemini.
-- **Requirement Classification:** Categorises information into confirmed, unclear, and missing requirements.
-- **Vague Term Detection:** Highlights subjective expressions such as modern, attractive, and user-friendly.
-- **Evidence-Based Analysis:** Displays original client statements as supporting evidence.
-- **Contradiction Identification:** Highlights conflicting requirements that need clarification.
-- **Client Clarification Questions:** Generates prioritised questions to resolve uncertainty.
-- **Editable Project Brief:** Provides a structured brief that users can review and modify.
-- **Deliverables Checklist:** Helps track project deliverables and completion.
-- **Export Options:** Copy the brief, download it as TXT, or export Markdown.
-- **Responsive Interface:** Designed to work across desktop and mobile screens.
-- **Privacy Disclosure:** Informs users not to submit sensitive or confidential information.
+- What the client has explicitly requested.
+- Which requirements need further explanation.
+- What essential information is missing.
+- Which statements may contain contradictions.
+- What questions should be asked before development.
 
-## How It Works
+The result is a structured, editable project brief that supports better project planning and communication.
 
-1. The user pastes the original client project request.
-2. BriefReady sends the request to the backend API.
-3. Google Gemini analyses the request.
-4. Requirements are classified as confirmed, unclear, or missing.
-5. Vague terms and potential contradictions are identified.
-6. Clarification questions are generated.
-7. An editable project brief and deliverables checklist are presented.
+## ✨ Key Features
 
-## Technology Stack
+| Feature | Description |
+|---|---|
+| AI-Powered Analysis | Uses Google Gemini to analyse client project requests. |
+| Requirement Classification | Separates requirements into Confirmed, Unclear, and Missing categories. |
+| Evidence-Based Analysis | Displays original client statements supporting identified requirements. |
+| Vague Term Detection | Highlights subjective terms such as modern, attractive, and user-friendly. |
+| Contradiction Identification | Detects conflicting requirements that need client clarification. |
+| Clarification Questions | Generates prioritised questions to resolve uncertainty. |
+| Project Readiness Indicator | Provides an informational view of requirement completeness. |
+| Editable Project Brief | Allows users to review and modify the generated brief. |
+| Deliverables Checklist | Organises project deliverables and tracks completion progress. |
+| Export Options | Copy the brief, download TXT, and export Markdown. |
+| Responsive Interface | Supports desktop and mobile screen sizes. |
+
+## ⚙️ How BriefReady Works
+
+1. **Submit:** The user enters an original client project request.
+2. **Analyse:** The frontend sends the request to the FastAPI backend.
+3. **Understand:** Google Gemini analyses the project description.
+4. **Classify:** Requirements are organised into confirmed, unclear, and missing categories.
+5. **Detect:** Vague expressions and contradictory statements are highlighted.
+6. **Clarify:** Prioritised questions are generated to address uncertainty.
+7. **Structure:** BriefReady creates an editable project brief and deliverables checklist.
+8. **Export:** Users can copy or download the structured project brief.
+
+## 🏗️ System Architecture
+
+```text
+       CLIENT PROJECT REQUEST
+                 |
+                 v
+        REACT FRONTEND
+                 |
+                 v
+          FASTAPI BACKEND
+                 |
+                 v
+          GOOGLE GEMINI AI
+                 |
+                 v
+       REQUIREMENT ANALYSIS
+                 |
+       +---------+---------+
+       |         |         |
+       v         v         v
+    Confirmed  Unclear   Missing
+       |         |         |
+       +---------+---------+
+                 |
+                 v
+      VAGUE TERM & CONTRADICTION
+             DETECTION
+                 |
+                 v
+       CLARIFICATION QUESTIONS
+                 |
+                 v
+        STRUCTURED PROJECT BRIEF
+                 |
+          +------+------+
+          |             |
+          v             v
+     EDIT BRIEF    DELIVERABLES
+          |         CHECKLIST
+          |
+          v
+      EXPORT OPTIONS
+```
+
+## 🛠️ Technology Stack
 
 ### Frontend
 - React
@@ -65,12 +137,13 @@ It uses Google Gemini AI to identify and classify requirements while preserving 
 - Pydantic
 - Google Gemini API
 
-### Development and Deployment
+### Tools and Deployment
 - Git and GitHub
-- Render (backend deployment)
-- Vercel (frontend deployment)
+- Visual Studio Code
+- Vercel – Frontend Hosting
+- Render – Backend Hosting
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 BriefReady/
@@ -79,7 +152,9 @@ BriefReady/
 │   ├── app/
 │   │   ├── main.py
 │   │   ├── ai_service.py
+│   │   ├── analyzer.py
 │   │   └── schemas.py
+│   │
 │   ├── requirements.txt
 │   └── .env
 │
@@ -94,22 +169,34 @@ BriefReady/
 └── README.md
 ```
 
-## Getting Started
+## 🚀 Live Deployment
+
+| Component | Platform | Link |
+|---|---|---|
+| Frontend Application | Vercel | [Open BriefReady](https://brief-ready-pearl-omega.vercel.app/) |
+| Backend API | Render | [Backend Service](https://briefready-backend-au2r.onrender.com/) |
+| Backend Health | Render | [Health Check](https://briefready-backend-au2r.onrender.com/health) |
+| Source Code | GitHub | [View Repository](https://github.com/akhilavishwanath/BriefReady) |
+
+**Try it yourself:** Open the live application and test the Vague Website, E-commerce Website, and Contradictory Request examples.
+
+## 💻 Getting Started Locally
 
 ### Prerequisites
 
 - Python 3.10 or later
 - Node.js and npm
 - Google Gemini API key
+- Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/akhilavishwanath/BriefReady.git
 cd BriefReady
 ```
 
-### 2. Set up the backend
+### 2. Configure the Backend
 
 ```bash
 cd backend
@@ -124,8 +211,6 @@ Create a `.env` file inside the `backend` directory:
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Never commit your actual API key to GitHub.
-
 Start the backend:
 
 ```bash
@@ -134,20 +219,17 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Backend API documentation:
 
-```text
-http://127.0.0.1:8000/docs
-```
+`http://127.0.0.1:8000/docs`
 
-### 3. Set up the frontend
+### 3. Configure the Frontend
 
-Open another terminal:
+Open another terminal from the project root:
 
 ```bash
-cd BriefReady
 npm install
 ```
 
-Create a `.env` file in the project root:
+Create a `.env` file in the root directory:
 
 ```env
 VITE_API_BASE_URL=http://127.0.0.1:8000
@@ -159,19 +241,17 @@ Start the frontend:
 npm run dev
 ```
 
-Open:
+Open the local application at:
 
-```text
-http://localhost:5173
-```
+`http://localhost:5173`
 
-## API
+## 🔌 API Endpoint
 
-### POST `/analyze`
+### `POST /analyze`
 
-Analyses a client project request and returns structured requirement information.
+Analyses a submitted client project description and returns structured requirement information.
 
-Example request:
+**Example request:**
 
 ```json
 {
@@ -179,38 +259,52 @@ Example request:
 }
 ```
 
-The backend validates the input and returns the analysis used by the frontend.
+The backend processes the request and returns analysis information used to generate the project brief and clarification workflow.
 
-## Security and Privacy
+## 🔐 Security and Privacy
 
-- The Gemini API key is stored on the backend.
-- API credentials should never be exposed in frontend source code.
-- Users are advised not to submit sensitive or confidential information.
-- Environment files containing secrets must not be committed to the repository.
+- Gemini API credentials are configured on the backend.
+- API keys should never be exposed in frontend source code.
+- Environment files containing credentials should not be committed to GitHub.
+- Users are advised not to submit sensitive or confidential client information.
 
-## Future Improvements
+## 🔮 Future Scope
 
-- More advanced zero-assumption validation.
-- Stronger exact-quote verification.
-- Improved contradiction detection.
+Potential improvements include:
+
+- More advanced contradiction detection.
+- Stronger evidence and exact-quote validation.
+- Multilingual client requirement analysis.
 - Additional project brief export formats.
-- More detailed project scope and acceptance criteria.
-- Enhanced multilingual client request analysis.
+- Improved project scope and acceptance criteria generation.
+- More detailed requirement dependency analysis.
 
-## Team
+## 👥 Team
 
 **Team Name:** Tech Titans
 
-**Project:** BriefReady
+**Project Name:** BriefReady
 
-**Developed for:** CodeOfDuty Hackathon
+**Hackathon:** CodeOfDuty Hackathon
 
-## Author
+### Team Members
 
-**Akhila Vishwanath**
-**Akshara Thakur**
+- **Akhila Vishwanath**
+- **Akshara Thakur**
 
+## 🎯 Our Vision
+
+BriefReady aims to make requirement gathering more structured, transparent, and efficient.
+
+By identifying uncertainty before development begins, we want to help developers spend less time making assumptions and more time building the right solution.
 
 ---
 
-*BriefReady — Turning uncertainty into clarity before development begins.*
+<p align="center">
+  <strong>BriefReady — Turning uncertainty into clarity before development begins.</strong>
+</p>
+
+<p align="center">
+  🚀 <a href="https://brief-ready-pearl-omega.vercel.app/">Try the Live Demo</a> ·
+  💻 <a href="https://github.com/akhilavishwanath/BriefReady">Explore the Source Code</a>
+</p>
